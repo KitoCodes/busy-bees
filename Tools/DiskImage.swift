@@ -21,7 +21,8 @@ struct DiskImageView: View {
             Image(systemName: "arrowtriangle.right.fill")
                 .font(.system(size: 17)).foregroundStyle(BeeView.ink)
                 .rotationEffect(.degrees(38)).position(x: 361, y: 221)
+            FirstOpenNote().foregroundStyle(BeeView.ink).position(x: 300, y: 382)
         }
-        .frame(width: 600, height: 400)
+        .frame(width: 600, height: 440)
     }
 }

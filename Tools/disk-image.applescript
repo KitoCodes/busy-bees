@@ -7,7 +7,7 @@ on run {diskName, appName}
 			set current view of theWindow to icon view
 			set toolbar visible of theWindow to false
 			set statusbar visible of theWindow to false
-			set bounds of theWindow to {200, 160, 800, 588}
+			set bounds of theWindow to {200, 160, 800, 628}
 			set options to icon view options of theWindow
 			set arrangement of options to not arranged
 			set icon size of options to 112

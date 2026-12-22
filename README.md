@@ -45,21 +45,36 @@ It works on macOS 14 or later, on Apple silicon and Intel Macs.
 
 ### The first time you open it
 
-Your Mac says "Busy Bees" was not opened, because Apple could not check it. Apple only checks apps from makers who pay for its developer program, and this is a free hobby project. The code is all here if you want to read it first.
+Your Mac will say "Busy Bees" was not opened. That's normal, and you only do this once for each version you download.
 
-**On macOS 15 or later**
+<table align="center">
+  <tr>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/open-1-dark.png"><img src="docs/open-1-light.png" width="250" alt="The message that Busy Bees was not opened, with Done marked"></picture></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/open-2-dark.png"><img src="docs/open-2-light.png" width="250" alt="Privacy and Security in System Settings, with Open Anyway marked"></picture></td>
+    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/open-3-dark.png"><img src="docs/open-3-light.png" width="250" alt="The last question, with Open Anyway marked"></picture></td>
+  </tr>
+  <tr>
+    <td align="center"><b>1.</b> Press <b>Done</b>.</td>
+    <td align="center"><b>2.</b> Press <b>Open Anyway</b>.</td>
+    <td align="center"><b>3.</b> Press it once more.</td>
+  </tr>
+</table>
 
-1. In the message, press **Done**.
-2. Open the Apple menu, then **System Settings**, then **Privacy & Security**.
-3. Scroll down to **Security**. Next to the line about Busy Bees, press **Open Anyway**. The button stays for about an hour after you tried to open the app.
-4. Press **Open Anyway** again and enter your Mac's password.
+1. In the message, press **Done**. Don't press Move to Trash.
+2. Open the Apple menu, then **System Settings**, then **Privacy & Security**. Scroll down to **Security** and press **Open Anyway**. The button stays for about an hour after you tried to open the app.
+3. Press **Open Anyway** again and enter your Mac's password.
 
-**On macOS 14**
+On macOS 14 it's shorter: in Applications, hold Control, click **Busy Bees**, choose **Open**, then press **Open** again.
 
-1. In Applications, hold Control and click **Busy Bees**.
-2. Choose **Open**, then press **Open** again.
+A short welcome then shows you around.
 
-You do this once for each version you download. A short welcome then shows you around.
+### Why does my Mac say this?
+
+Your Mac didn't find anything bad. It says this about every app that Apple hasn't checked. Apple only checks apps from makers who pay for its developer program, and this is a free hobby project.
+
+You don't have to take my word for it. All the code is on this page, and GitHub builds the download from it, [in the open](https://github.com/KitoCodes/busy-bees/actions/workflows/release.yml). You can also build it yourself, as shown below.
+
+Only press **Open Anyway** for an app you trust, and leave your Mac's protection switched on.
 
 ### Get a newer version
 

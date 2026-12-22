@@ -132,6 +132,12 @@ for dark in [false, true] {
     try png(settings, scale: 2, dark: dark, to: folder.appendingPathComponent("settings-\(dark ? "dark" : "light").png"))
 }
 try png(BannerView(), scale: 2, to: folder.appendingPathComponent("banner.png"))
+for step in OpenStep.Step.allCases {
+    for dark in [false, true] {
+        try png(OpenStep(step: step, app: "Busy Bees"), scale: 2, dark: dark,
+                to: folder.appendingPathComponent("open-\(step.rawValue)-\(dark ? "dark" : "light").png"))
+    }
+}
 for scale in [1, 2] { try png(DiskImageView(), scale: CGFloat(scale), to: folder.appendingPathComponent("disk-image@\(scale)x.png")) }
 try png(GlyphSheet(), scale: 6, to: folder.appendingPathComponent("menu-bar.png"))
 for step in 0..<WelcomeView.steps {
