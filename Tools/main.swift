@@ -132,7 +132,16 @@ for dark in [false, true] {
     try png(settings, scale: 2, dark: dark, to: folder.appendingPathComponent("settings-\(dark ? "dark" : "light").png"))
 }
 try png(BannerView(), scale: 2, to: folder.appendingPathComponent("banner.png"))
+for scale in [1, 2] { try png(DiskImageView(), scale: CGFloat(scale), to: folder.appendingPathComponent("disk-image@\(scale)x.png")) }
 try png(GlyphSheet(), scale: 6, to: folder.appendingPathComponent("menu-bar.png"))
+for step in 0..<WelcomeView.steps {
+    for dark in [false, true] {
+        let welcome = WelcomeView(detailed: .constant(false), step: step)
+            .background(Color(nsColor: .windowBackgroundColor))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        try png(welcome, scale: 2, dark: dark, to: folder.appendingPathComponent("welcome-\(step + 1)-\(dark ? "dark" : "light").png"))
+    }
+}
 let iconset = folder.appendingPathComponent("AppIcon.iconset")
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 for points in [16, 32, 128, 256, 512] {

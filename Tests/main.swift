@@ -187,5 +187,19 @@ let tab = ProcessTable(entries: [9: .init(parent: 8, start: now, name: "claude")
                                  7: .init(parent: 6, start: now, name: "login"), 6: .init(parent: 1, start: now, name: "Terminal")])
 check("finds the terminal behind an agent", tab.ancestors(of: 9) == [8, 7, 6])
 
+// The first time it opens
+let settingsName = "busy-bees-tests-\(getpid())"
+let settings = UserDefaults(suiteName: settingsName)!
+check("a new person gets the welcome", FirstOpen.needsWelcome(settings))
+FirstOpen.welcomeSeen(settings)
+check("the welcome shows only once", !FirstOpen.needsWelcome(settings))
+settings.removePersistentDomain(forName: settingsName)
+let app = URL(fileURLWithPath: "/Applications/Busy Bees.app")
+let homeCopy = URL(fileURLWithPath: "/Users/k/Applications/Busy Bees.app")
+check("starts when it is installed and alone", FirstOpen.problem(app: app, isReadOnly: false, openCopies: []) == nil)
+check("asks to be installed when opened from the disk image", FirstOpen.problem(app: app, isReadOnly: true, openCopies: [homeCopy]) == .notInstalled)
+check("the same copy twice closes quietly", FirstOpen.problem(app: app, isReadOnly: false, openCopies: [URL(fileURLWithPath: "/Applications/Busy Bees.app/")]) == .alreadyOpen)
+check("says where the other copy is", FirstOpen.problem(app: app, isReadOnly: false, openCopies: [homeCopy]) == .otherCopyOpen(homeCopy))
+
 print(failures == 0 ? "All good." : "\(failures) failed.")
 exit(failures == 0 ? 0 : 1)

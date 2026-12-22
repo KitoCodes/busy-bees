@@ -18,3 +18,5 @@ jobs:
         run: ./build.sh test
       - name: Build the app
         run: ./build.sh
+      - name: Build the download
+        run: ./build.sh dmg

@@ -20,20 +20,23 @@ struct BusyBeesApp: App {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let hive = Hive()
     private var window: NSWindow?
     private var settingsWindow: NSWindow?
+    private var welcomeWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let copies = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
-        if copies.count > 1 { exit(0) } // one bee in the menu bar is enough
+        if let problem = FirstOpen.currentProblem() {
+            FirstOpen.explain(problem)
+            exit(0) // one bee in the menu bar is enough
+        }
         hive.start()
-        if hive.showsWindowAtStart { showWindow() }
+        if FirstOpen.needsWelcome() { showWelcome() } else if hive.showsWindowAtStart { showWindow() }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        showWindow()
+        if let welcomeWindow { show(welcomeWindow) } else { showWindow() }
         return false
     }
 
@@ -49,9 +52,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func showSettings() {
-        let window = settingsWindow ?? PanelWindow(title: "Busy Bees Settings", content: HiveSettings(hive: hive))
+        let window = settingsWindow ?? PanelWindow(title: "Busy Bees Settings", content: HiveSettings(hive: hive, showWelcome: showWelcome))
         settingsWindow = window
         show(window)
+    }
+
+    private func showWelcome() {
+        let window = welcomeWindow ?? PanelWindow(title: "Welcome", content: HiveWelcome(hive: hive) { [weak self] in
+            self?.welcomeWindow?.close()
+        })
+        window.delegate = self
+        welcomeWindow = window
+        show(window)
+    }
+
+    /// Finishing, skipping and closing the welcome all end here.
+    func windowWillClose(_ notification: Notification) {
+        FirstOpen.welcomeSeen()
+        // The window is still closing, so let that finish first.
+        DispatchQueue.main.async {
+            self.welcomeWindow = nil
+            self.showWindow()
+        }
     }
 
     private func show(_ window: NSWindow) {
@@ -84,11 +106,19 @@ private struct HivePanel: View {
     }
 }
 
+private struct HiveWelcome: View {
+    @ObservedObject var hive: Hive
+    var finish: @MainActor () -> Void
+
+    var body: some View { WelcomeView(detailed: $hive.detailed, finish: finish) }
+}
+
 private struct HiveSettings: View {
     @ObservedObject var hive: Hive
+    var showWelcome: @MainActor () -> Void
 
     var body: some View {
         SettingsView(detailed: $hive.detailed, showsWindowAtStart: $hive.showsWindowAtStart,
-                     opensAtLogin: LoginItem.isOn, setOpensAtLogin: LoginItem.set)
+                     opensAtLogin: LoginItem.isOn, setOpensAtLogin: LoginItem.set, showWelcome: showWelcome)
     }
 }

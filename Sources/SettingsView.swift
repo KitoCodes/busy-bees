@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Binding var showsWindowAtStart: Bool
     @State var opensAtLogin: Bool
     var setOpensAtLogin: @MainActor (Bool) -> String? = { _ in nil }
+    var showWelcome: @MainActor () -> Void = {}
     @State private var loginProblem: String?
 
     var body: some View {
@@ -28,6 +29,14 @@ struct SettingsView: View {
                 Toggle(isOn: $showsWindowAtStart) {
                     Text("Show the window when it opens")
                     Text("When this is off, click the bee in the menu bar to see your agents.")
+                }
+            }
+            Section {
+                LabeledContent {
+                    Button("Show", action: showWelcome)
+                } label: {
+                    Text("Welcome")
+                    Text("The short tour from the first time you opened Busy Bees.")
                 }
             }
         }
