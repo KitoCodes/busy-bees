@@ -31,6 +31,14 @@
 You need macOS 14 or later and Apple's Command Line Tools.
 
 ```bash
+git clone https://github.com/KitoCodes/busy-bees.git
+```
+
+```bash
+cd busy-bees
+```
+
+```bash
 ./build.sh install
 ```
 
@@ -88,4 +96,4 @@ claude agents --json
 ./build.sh pictures
 ```
 
-The first runs the tests. The second redraws the icon, the banner and every panel state into `build/`, with made-up names.
+The first runs the tests. The second redraws the banner and every panel state into `build/`, with made-up names, and replaces the app icon in `Resources/`.
