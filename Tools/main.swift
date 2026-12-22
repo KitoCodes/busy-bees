@@ -60,6 +60,34 @@ struct GlyphSheet: View {
     }
 }
 
+/// The picture at the top of the GitHub page.
+struct BannerView: View {
+    var body: some View {
+        ZStack(alignment: .leading) {
+            LinearGradient(colors: [Color(red: 0.80, green: 0.93, blue: 1.0), Color(red: 0.53, green: 0.78, blue: 0.97)],
+                           startPoint: .top, endPoint: .bottom)
+            // The bee's flight path, with one loop.
+            Path { path in
+                path.move(to: CGPoint(x: 1290, y: 78))
+                path.addCurve(to: CGPoint(x: 1130, y: 150), control1: CGPoint(x: 1230, y: 60), control2: CGPoint(x: 1170, y: 90))
+                path.addCurve(to: CGPoint(x: 1190, y: 215), control1: CGPoint(x: 1095, y: 205), control2: CGPoint(x: 1150, y: 262))
+                path.addCurve(to: CGPoint(x: 1072, y: 178), control1: CGPoint(x: 1222, y: 172), control2: CGPoint(x: 1140, y: 142))
+            }
+            .stroke(.white, style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [1, 15]))
+            BeeBody(face: .happy).scaleEffect(2.5).position(x: 925, y: 165)
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Busy Bees").font(.system(size: 92, weight: .bold, design: .rounded))
+                Text("See which Claude agents are working,\nand which one needs you.")
+                    .font(.system(size: 31, weight: .medium, design: .rounded)).lineSpacing(4)
+            }
+            .foregroundStyle(BeeView.ink)
+            .padding(.leading, 72)
+        }
+        .frame(width: 1280, height: 340)
+        .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
+    }
+}
+
 let now = Date.now
 @MainActor func bee(_ id: Int32, _ title: String, _ folder: String, _ state: Agent.State, _ minutes: Double,
                     _ home: Agent.Home = .app(chat: "x"), helpers: [String] = []) -> Agent {
@@ -92,6 +120,7 @@ for (name, state, showsResting) in states {
         try png(view, scale: 2, dark: dark, to: folder.appendingPathComponent("\(name)-\(dark ? "dark" : "light").png"))
     }
 }
+try png(BannerView(), scale: 2, to: folder.appendingPathComponent("banner.png"))
 try png(GlyphSheet(), scale: 6, to: folder.appendingPathComponent("menu-bar.png"))
 let iconset = folder.appendingPathComponent("AppIcon.iconset")
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)

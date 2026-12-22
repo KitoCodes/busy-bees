@@ -1,6 +1,17 @@
-# Busy Bees
+<p align="center">
+  <img src="docs/banner.png" width="820" alt="Busy Bees. See which Claude agents are working, and which one needs you.">
+</p>
 
-A little bee in your Mac's menu bar. It shows which Claude agents are running right now.
+<p align="center">
+  A little bee in your Mac's menu bar that keeps an eye on your Claude agents.
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> &nbsp;·&nbsp;
+  <a href="#what-you-see">What you see</a> &nbsp;·&nbsp;
+  <a href="#good-to-know">Good to know</a> &nbsp;·&nbsp;
+  <a href="#how-it-knows">How it knows</a>
+</p>
 
 <table align="center">
   <tr>
@@ -27,18 +38,23 @@ Then open **Busy Bees** from `~/Applications`.
 
 ## What you see
 
-- **Menu bar:** the bee, and a number for how many agents are working. An exclamation mark means one needs you.
-- **Red:** the agent asked you something. These come first.
-- **Yellow:** the agent is working. Its helpers (subagents) are listed under it.
-- **Grey box with a prompt:** the agent stopped talking but left a command running. It isn't counted as working.
-- **Question mark:** Busy Bees can't tell, so it says so.
-- **Resting:** open chats that wait for your next message. Click the line to show or hide them.
+In the menu bar, the number beside the bee is how many agents are working. An exclamation mark means one needs you.
 
-Click a Claude app chat to open it. Click a terminal agent to bring the terminal app forward. You then pick the tab yourself.
+| In the list | What it means |
+| --- | --- |
+| **Red** | The agent asked you something. These come first. |
+| **Yellow** | The agent is working. Its helpers are listed under it. |
+| **Grey box with a prompt** | It stopped talking but left a command running. It isn't counted as working. |
+| **Question mark** | Busy Bees can't tell, so it says so. |
+| **Resting** | Open chats waiting for your next message. Click the line to show or hide them. |
+
+Click a Claude app chat to open it. Click a terminal agent to bring the terminal app forward, then pick the tab yourself.
 
 ## Good to know
 
-- It only looks. It never changes Claude's files, and it never opens your messages.
+> [!NOTE]
+> Busy Bees only looks. It never changes Claude's files, and it never opens your messages.
+
 - It checks every 3 seconds.
 - Chats in the cloud are not shown.
 - "Finished but not read yet" is not shown. Only the Claude app knows that.
@@ -49,7 +65,10 @@ Click a Claude app chat to open it. Click a terminal agent to bring the terminal
 
 Claude Code keeps one small file per running session in `~/.claude/sessions`. Busy Bees reads the name, folder, state and time from it, and checks that the process is still alive. The official `claude agents --json` command shows the same states, but not the link to the chat or the time.
 
-These files are not a documented promise. A Claude update could change them. If that happens, agents show as "I can't tell". To compare the two lists:
+> [!IMPORTANT]
+> These files are not a documented promise, so a Claude update could change them. If that happens, agents show as "I can't tell".
+
+To compare the two lists:
 
 ```bash
 ./build.sh list
@@ -69,4 +88,4 @@ claude agents --json
 ./build.sh pictures
 ```
 
-The first runs the tests. The second redraws the icon and every panel state into `build/`, with made-up names.
+The first runs the tests. The second redraws the icon, the banner and every panel state into `build/`, with made-up names.
