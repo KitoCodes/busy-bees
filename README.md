@@ -33,7 +33,43 @@
 
 ## Install
 
-You need macOS 14 or later and Apple's Command Line Tools.
+<p align="center">
+  <a href="https://github.com/KitoCodes/busy-bees/releases/latest/download/Busy-Bees.dmg"><b>Download Busy Bees for Mac</b></a>
+</p>
+
+It works on macOS 14 or later, on Apple silicon and Intel Macs.
+
+1. Open the file you downloaded.
+2. Drag the bee onto the **Applications** folder.
+3. Open **Busy Bees** from Applications. The first time, your Mac stops it. That is expected, and the next part shows what to do.
+
+### The first time you open it
+
+Your Mac says "Busy Bees" was not opened, because Apple could not check it. Apple only checks apps from makers who pay for its developer program, and this is a free hobby project. The code is all here if you want to read it first.
+
+**On macOS 15 or later**
+
+1. In the message, press **Done**.
+2. Open the Apple menu, then **System Settings**, then **Privacy & Security**.
+3. Scroll down to **Security**. Next to the line about Busy Bees, press **Open Anyway**. The button stays for about an hour after you tried to open the app.
+4. Press **Open Anyway** again and enter your Mac's password.
+
+**On macOS 14**
+
+1. In Applications, hold Control and click **Busy Bees**.
+2. Choose **Open**, then press **Open** again.
+
+You do this once for each version you download. A short welcome then shows you around.
+
+### Get a newer version
+
+Quit Busy Bees, download it again, drag it to Applications and choose **Replace**. Your settings stay.
+
+If you once built it yourself, the old copy is in the Applications folder inside your home folder. Quit it and move it to the Trash, so you don't end up with two.
+
+### Build it yourself
+
+You need Apple's Command Line Tools with Swift 6.
 
 ```bash
 git clone https://github.com/KitoCodes/busy-bees.git
@@ -47,7 +83,7 @@ cd busy-bees
 ./build.sh install
 ```
 
-Then open **Busy Bees** from `~/Applications`.
+Then open **Busy Bees** from the Applications folder inside your home folder. Your Mac doesn't stop an app you built yourself.
 
 ## What you see
 
@@ -73,7 +109,7 @@ Want to see what your agents are doing? Press the gear, or Command and comma, an
 
 It is off until you turn it on, because Busy Bees has to read the end of those chats. It shows short descriptions, never the commands themselves. Nothing is saved, and nothing leaves your Mac.
 
-Settings can also open Busy Bees when you log in, and keep its window closed at the start.
+Settings can also open Busy Bees when you log in, keep its window closed at the start, and show the welcome again.
 
 ## Good to know
 
@@ -113,15 +149,15 @@ claude agents --json
 ./build.sh pictures
 ```
 
-The first runs the tests. The second redraws the banner and every panel state into `build/`, with made-up names, and replaces the app icon in `Resources/`.
+The first runs the tests. The second redraws the banner and every screen into `build/`, with made-up names, and replaces the app icon and the download's background in `Resources/`.
+
+To build the download yourself, run `./build.sh dmg`. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to make a release.
 
 ## Remove it
 
-Turn off **Open when I log in** in Settings, quit the app, then run:
-
-```bash
-rm -rf ~/"Applications/Busy Bees.app"
-```
+1. Turn off **Open when I log in** in Settings, and quit the app.
+2. Move **Busy Bees** from Applications to the Trash.
+3. To forget its settings too, run:
 
 ```bash
 defaults delete ge.kito.busy-bees

@@ -11,29 +11,54 @@ struct ChatPeek: Equatable {
 /// Reads the end of a chat file. Only used in detailed mode, and nothing read here is ever saved or sent.
 struct ChatPeekReader {
     /// Chat files grow to many megabytes. The newest steps are always at the end.
-    var tailSize: UInt64 = 512 * 1024
-    private var known: [URL: (size: UInt64, peek: ChatPeek)] = [:]
+    var tailSize = 512 * 1024
+    /// How far back to look for your question when a long turn has pushed it out of the tail.
+    var furthest = 8 * 1024 * 1024
+
+    private struct Known {
+        var size: Int // how big the file was
+        var end: Int // where the last finished line ended
+        var peek: ChatPeek
+    }
+    private var known: [URL: Known] = [:]
 
     init() {}
 
     mutating func read(_ file: URL) -> ChatPeek? {
         guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
         defer { try? handle.close() }
-        guard let size = try? handle.seekToEnd() else { return nil }
-        if let known = known[file], known.size == size { return known.peek } // chats only ever grow
-        let start = size > tailSize ? size - tailSize : 0
-        guard (try? handle.seek(toOffset: start)) != nil, let data = try? handle.readToEnd() else { return nil }
-        let peek = ChatPeek(lines: data.split(separator: UInt8(ascii: "\n")).dropFirst(start > 0 ? 1 : 0))
-        known[file] = (size, peek)
-        return peek
+        guard let size = (try? handle.seekToEnd()).map(Int.init) else { return nil }
+        if let known = known[file], size >= known.size, size - known.end <= tailSize {
+            if size == known.size { return known.peek }
+            // Only the new lines. What was found earlier still holds.
+            self.known[file] = Self.read(handle, from: known.end, adding: known.peek)
+        } else {
+            var length = tailSize
+            repeat {
+                known[file] = Self.read(handle, from: max(0, size - length), adding: ChatPeek())
+                length *= 4
+            } while known[file]?.peek.asked == nil && length / 4 < size && length <= furthest
+        }
+        return known[file]?.peek
+    }
+
+    private static func read(_ handle: FileHandle, from start: Int, adding peek: ChatPeek) -> Known? {
+        guard (try? handle.seek(toOffset: UInt64(start))) != nil, let data = try? handle.readToEnd() ?? Data() else { return nil }
+        // The last line may still be being written, so leave it for next time.
+        let finished = data.lastIndex(of: UInt8(ascii: "\n")).map { data[...$0] } ?? Data()
+        var peek = peek
+        peek.add(lines: finished.split(separator: UInt8(ascii: "\n")))
+        return Known(size: start + data.count, end: start + finished.count, peek: peek)
     }
 
     mutating func forget(except files: Set<URL>) { known = known.filter { files.contains($0.key) } }
 }
 
 extension ChatPeek {
+    init(lines: some Sequence<Data>) { add(lines: lines) }
+
     /// Lines that are cut off or have an unfamiliar shape are skipped.
-    init(lines: some Sequence<Data>) {
+    mutating func add(lines: some Sequence<Data>) {
         for line in lines {
             guard let entry = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
                   entry["isSidechain"] as? Bool != true, entry["isMeta"] as? Bool != true, entry["isCompactSummary"] as? Bool != true,
@@ -55,8 +80,12 @@ extension ChatPeek {
 
     /// Your own words, without the notes that apps add around them.
     private static func question(in text: String) -> String? {
-        let own = text.replacing(/<system-reminder>.*?<\/system-reminder>/.dotMatchesNewlines(), with: "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        var own = text
+        while let start = own.range(of: "<system-reminder>"),
+              let end = own.range(of: "</system-reminder>", range: start.upperBound..<own.endIndex) {
+            own.removeSubrange(start.lowerBound..<end.upperBound)
+        }
+        own = own.trimmingCharacters(in: .whitespacesAndNewlines)
         return own.hasPrefix("<") ? nil : firstLine(of: own)
     }
 

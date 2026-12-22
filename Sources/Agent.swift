@@ -77,12 +77,16 @@ struct SessionRecord: Decodable, Equatable {
         }
     }
 
-    var since: Date? { statusUpdatedAt.map { Date(timeIntervalSince1970: $0 / 1000) } }
+    /// nil for a time that can't be right, such as zero.
+    var since: Date? {
+        guard let statusUpdatedAt, (1e12..<1e13).contains(statusUpdatedAt) else { return nil } // the years 2001 to 2286
+        return Date(timeIntervalSince1970: statusUpdatedAt / 1000)
+    }
 
     var title: String {
-        guard nameSource != "derived", let name = name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty
-        else { return "Untitled chat" }
-        return name
+        guard nameSource != "derived", let name else { return "Untitled chat" }
+        let words = name.prefix(200).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return words.isEmpty ? "Untitled chat" : words
     }
 
     var home: Agent.Home {
@@ -104,6 +108,29 @@ struct SessionRecord: Decodable, Equatable {
         format.dateFormat = "EEE MMM d HH:mm:ss yyyy"
         return format
     }()
+}
+
+extension SessionRecord {
+    private enum Key: CodingKey {
+        case pid, sessionId, cwd, name, nameSource, entrypoint, hostSessionId, status, waitingFor, statusUpdatedAt, procStart
+    }
+
+    /// Only the ids are a must. If Claude changes another part, that part goes missing, not the whole agent.
+    init(from decoder: Decoder) throws {
+        let file = try decoder.container(keyedBy: Key.self)
+        func text(_ key: Key) -> String? { try? file.decode(String.self, forKey: key) }
+        pid = try file.decode(Int32.self, forKey: .pid)
+        sessionId = try file.decode(String.self, forKey: .sessionId)
+        cwd = text(.cwd)
+        name = text(.name)
+        nameSource = text(.nameSource)
+        entrypoint = text(.entrypoint)
+        hostSessionId = text(.hostSessionId)
+        status = text(.status)
+        waitingFor = text(.waitingFor)
+        statusUpdatedAt = try? file.decode(Double.self, forKey: .statusUpdatedAt)
+        procStart = text(.procStart)
+    }
 }
 
 enum FolderName {

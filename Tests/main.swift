@@ -72,6 +72,23 @@ check("broken files show as unknown", [20, 21, 22, 23].allSatisfy { agent($0).st
 agents = try reader.read(processes: processes([11]))
 check("broken files of dead agents are ignored", agents.map(\.id) == [11])
 
+// A crowd of broken files, odd names and odd values
+for pid in Int32(200)..<300 { try Data("{oops".utf8).write(to: sessions.appendingPathComponent("\(pid).json")) }
+let began = Date()
+check("many broken files don't freeze the app", try reader.read(processes: processes(Array(200..<300))).count == 100 && Date().timeIntervalSince(began) < 1)
+try write(24, ["status": "busy"])
+for copy in ["+24", "024"] { try files.copyItem(at: sessions.appendingPathComponent("24.json"), to: sessions.appendingPathComponent("\(copy).json")) }
+check("one row for each agent", try reader.read(processes: processes([24])).count == 1)
+for time in ["-1e300", "1e300", "0", "\"soon\""] {
+    try Data(#"{"pid":25,"sessionId":"a","status":"busy","statusUpdatedAt":\#(time)}"#.utf8).write(to: sessions.appendingPathComponent("25.json"))
+    check("a time of \(time) is left out", PanelState(agents: try reader.read(processes: processes([25]))).active.first?.status == "Working")
+}
+try write(26, ["status": "busy", "name": 5, "cwd": [1], "waitingFor": [:] as [String: Any]])
+check("one changed part doesn't hide the rest", try reader.read(processes: processes([26])).first?.state == .working)
+try write(27, ["status": "busy", "name": " two\nlines  " + String(repeating: "a", count: 5000)])
+let tidy = try reader.read(processes: processes([27])).first?.title ?? ""
+check("titles are one short line", tidy.hasPrefix("two lines a") && tidy.count <= 200)
+
 // Reused process numbers
 try write(30, ["status": "busy", "procStart": "Tue Dec 22 07:04:25 2026"])
 let real = Date(timeIntervalSince1970: 1_797_923_065)
@@ -135,8 +152,38 @@ check("off unless you turn it on", try reader.read(processes: processes([40])).f
 reader.detailed = true
 check("detailed mode looks inside a busy chat", try reader.read(processes: processes([40])).first?.peek?.asked == "Fix the menu")
 var peeks = ChatPeekReader()
-peeks.tailSize = 200
+(peeks.tailSize, peeks.furthest) = (200, 200)
 check("reads only the end of a big chat", peeks.read(chatFile)?.asked == nil && peeks.read(chatFile)?.steps == ["Running a command"])
+peeks = ChatPeekReader()
+peeks.tailSize = 200
+check("looks further back for your question", peeks.read(chatFile)?.asked == "Fix the menu")
+
+// A chat that grows while it is watched
+let growing = root.appendingPathComponent("growing.jsonl")
+@MainActor func add(_ data: Data) throws {
+    let handle = try FileHandle(forWritingTo: growing)
+    defer { try? handle.close() }
+    try handle.seekToEnd()
+    try handle.write(contentsOf: data)
+}
+func said(_ text: String) -> Data { line("assistant", [["type": "text", "text": text]]) + Data("\n".utf8) }
+try (line("user", "Build it") + Data("\n".utf8) + said("One")).write(to: growing)
+peeks = ChatPeekReader()
+check("before it grows", peeks.read(growing) == ChatPeek(asked: "Build it", steps: ["One"]))
+let two = said("Two")
+try add(two.prefix(20))
+check("half a line waits", peeks.read(growing)?.steps == ["One"])
+try add(two.dropFirst(20))
+check("then counts once", peeks.read(growing)?.steps == ["One", "Two"] && peeks.read(growing)?.steps == ["One", "Two"])
+try add(line("user", [["type": "tool_result", "content": String(repeating: "x", count: 700_000)]]) + Data("\n".utf8))
+check("a huge picture doesn't wipe the row", peeks.read(growing) == ChatPeek(asked: "Build it", steps: ["One", "Two"]))
+for number in 0..<3000 { try add(said("Part \(number) " + String(repeating: "y", count: 200))) }
+check("a long turn keeps your question", peeks.read(growing)?.asked == "Build it" && peeks.read(growing)?.steps.last?.hasPrefix("Part 2999") == true)
+try (line("user", "New") + Data("\n".utf8)).write(to: growing)
+check("a replaced file starts over", peeks.read(growing) == ChatPeek(asked: "New"))
+let notes = Date()
+_ = ChatPeek(lines: [line("user", String(repeating: "<system-reminder> a ", count: 3000))])
+check("odd notes don't freeze the app", Date().timeIntervalSince(notes) < 1)
 check("a missing chat shows nothing", peeks.read(root.appendingPathComponent("none.jsonl")) == nil)
 try write(40, ["sessionId": session, "status": "idle", "statusUpdatedAt": ms(1)])
 check("resting chats are never opened", try reader.read(processes: processes([40])).first?.peek == nil)
@@ -180,7 +227,7 @@ let spans: [(Double, String?)] = [(-5, nil), (59, nil), (60, "1 min"), (3599, "5
 check("lengths of time", spans.allSatisfy { Elapsed.words(from: now.addingTimeInterval(-$0.0), to: now) == $0.1 })
 
 // The real process list
-let table = ProcessTable.current()
+let table = try ProcessTable.current()
 check("sees itself", table.entries[getpid()]?.name == "tests" && table.ancestors(of: getpid()).first == getppid())
 check("sees the system's processes too", table.entries[1] != nil)
 let tab = ProcessTable(entries: [9: .init(parent: 8, start: now, name: "claude"), 8: .init(parent: 7, start: now, name: "zsh"),

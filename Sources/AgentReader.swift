@@ -25,19 +25,24 @@ struct AgentReader {
         }
 
         var found: [SessionRecord] = []
-        var agents: [Agent] = []
+        var unreadable: [Int32: URL] = [:]
         for file in files where file.pathExtension == "json" {
             // The file is named after the process, so dead agents can be skipped without opening it.
-            guard let pid = Int32(file.deletingPathExtension().lastPathComponent),
-                  let process = processes.entries[pid] else { continue }
-            guard let record = record(at: file, for: pid), record.pid == pid else {
-                if FileManager.default.fileExists(atPath: file.path) {
-                    agents.append(Agent(id: pid, title: "Untitled chat", folder: "Unknown folder", state: .unknown, home: .other))
-                }
-                continue
-            }
-            guard record.belongs(toProcessStartedAt: process.start) else { continue }
+            let name = file.deletingPathExtension().lastPathComponent
+            guard let pid = Int32(name), name == String(pid), processes.entries[pid] != nil else { continue }
+            if let record = record(at: file, for: pid) { found.append(record) } else { unreadable[pid] = file }
+        }
+        // Claude may be in the middle of writing. One short wait for all of them, so many bad files can't freeze the app.
+        if !unreadable.isEmpty { usleep(20_000) }
+        for (pid, file) in unreadable {
+            guard let record = record(at: file, for: pid) else { continue }
             found.append(record)
+            unreadable[pid] = nil
+        }
+        found.removeAll { !$0.belongs(toProcessStartedAt: processes.entries[$0.pid]!.start) }
+
+        var agents = unreadable.filter { FileManager.default.fileExists(atPath: $0.value.path) }.map {
+            Agent(id: $0.key, title: "Untitled chat", folder: "Unknown folder", state: .unknown, home: .other)
         }
         // Only a resting agent's leftover command says anything new, so only look at those.
         let withCommand = processes.agentsWithRunningCommand(among: Set(found.filter { $0.state == .idle }.map(\.pid)))
@@ -124,15 +129,10 @@ struct AgentReader {
         // Asked fresh every time: URL remembers old answers.
         let changed = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
         if let changed, let known = records[pid], known.changed == changed { return known.record }
-        // Tries twice, because Claude may be in the middle of writing the file.
-        for attempt in 0..<2 {
-            if attempt > 0 { usleep(20_000) }
-            if let data = try? Data(contentsOf: file), let record = try? JSONDecoder().decode(SessionRecord.self, from: data) {
-                if let changed { records[pid] = (changed, record) }
-                return record
-            }
-        }
         records[pid] = nil
-        return nil
+        guard let data = try? Data(contentsOf: file), let record = try? JSONDecoder().decode(SessionRecord.self, from: data),
+              record.pid == pid else { return nil }
+        if let changed { records[pid] = (changed, record) }
+        return record
     }
 }

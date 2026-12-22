@@ -4,20 +4,25 @@ import AppKit
 enum FirstOpen {
     enum Problem: Equatable { case notInstalled, alreadyOpen, otherCopyOpen(URL) }
 
-    /// `openCopies` are the other running copies of this app.
+    /// `openCopies` are the installed copies that were open before this one.
     static func problem(app: URL, isReadOnly: Bool, openCopies: [URL]) -> Problem? {
         if isReadOnly { return .notInstalled }
         guard let other = openCopies.first else { return nil }
         return other.standardizedFileURL.path == app.standardizedFileURL.path ? .alreadyOpen : .otherCopyOpen(other)
     }
 
-    /// A disk image is read-only. So is the hidden place macOS runs a downloaded app from until you move it.
     @MainActor static func currentProblem() -> Problem? {
-        let app = Bundle.main.bundleURL
-        let isReadOnly = try? app.resourceValues(forKeys: [.volumeIsReadOnlyKey]).volumeIsReadOnly
         let copies = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
-        return problem(app: app, isReadOnly: isReadOnly ?? false,
-                       openCopies: copies.filter { $0 != .current }.compactMap(\.bundleURL))
+        // The oldest copy stays. Without that rule, two copies opened at the same moment would both quit.
+        func age(_ app: NSRunningApplication) -> (Date, pid_t) { (app.launchDate ?? .distantFuture, app.processIdentifier) }
+        let older = copies.filter { age($0) < age(.current) }.compactMap(\.bundleURL)
+        // A copy that isn't installed only shows its message and closes, so it doesn't count.
+        return problem(app: Bundle.main.bundleURL, isReadOnly: isReadOnly(Bundle.main.bundleURL), openCopies: older.filter { !isReadOnly($0) })
+    }
+
+    /// A disk image is read-only. So is the hidden place macOS runs a downloaded app from until you move it.
+    private static func isReadOnly(_ app: URL) -> Bool {
+        (try? app.resourceValues(forKeys: [.volumeIsReadOnlyKey]).volumeIsReadOnly) ?? false
     }
 
     /// Says what to do. The app should close after this.

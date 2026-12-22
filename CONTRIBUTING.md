@@ -18,7 +18,7 @@ You need macOS 14 or later and Apple's Command Line Tools with Swift 6. There is
 ./build.sh pictures
 ```
 
-The first runs the tests. The second prints your own agents as the app sees them. The third draws every state of the panel into `build/`, so look at them in light and dark. It also redraws `Resources/AppIcon.icns`, so only commit that file if you meant to change the icon.
+The first runs the tests. The second prints your own agents as the app sees them. The third draws every screen into `build/`, so look at them in light and dark. It also redraws `Resources/AppIcon.icns` and the download's background in `Resources/disk-image`, so only commit those if you meant to change them.
 
 ## Before you open a pull request
 
@@ -34,3 +34,37 @@ The first runs the tests. The second prints your own agents as the app sees them
 - Nothing leaves the Mac.
 - Nothing moves while the panel is out of sight.
 - When it can't tell, it says so. It never guesses.
+
+## Make a release
+
+The version number is in the `VERSION` file, and nowhere else.
+
+1. Change `VERSION`, for example to `1.1.0`, and merge that into `main`.
+2. Tag that commit `v1.1.0` and push the tag. GitHub runs the tests, builds the download and puts it in a **draft** release.
+3. Download the draft's file, open it and try the app. Then press **Publish release**.
+
+To build the same file on your Mac, as `build/Busy-Bees.dmg`:
+
+```bash
+./build.sh dmg
+```
+
+After changing where the icons sit in the download's window, in `Tools/disk-image.applescript`:
+
+```bash
+./build.sh window
+```
+
+### Signing, if you have a paid Apple Developer account
+
+Without it everything works, but people have to press **Open Anyway** once. With it, macOS opens the app without stopping. Add these secrets to the repository, and the release workflow signs and notarizes by itself:
+
+| Secret | What it is |
+| --- | --- |
+| `SIGN_IDENTITY` | The certificate's name, starting with "Developer ID Application:" |
+| `SIGN_CERTIFICATE` | The certificate and its key as a `.p12` file, written as base64 |
+| `SIGN_CERTIFICATE_PASSWORD` | The password of that `.p12` file |
+| `NOTARY_KEY` | The text of an App Store Connect API key (`.p8`) |
+| `NOTARY_KEY_ID` and `NOTARY_ISSUER` | That key's ID and issuer |
+
+Never tell people to turn off macOS's checks to get around the message.

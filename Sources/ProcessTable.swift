@@ -7,17 +7,31 @@ struct ProcessTable {
     var entries: [Int32: Entry]
     var arguments: (Int32) -> Data? = ProcessTable.readArguments
 
-    static func current() -> ProcessTable {
+    struct Unreadable: Error {}
+
+    /// Throws when macOS doesn't answer, because an empty list would look like "nobody is running".
+    static func current() throws -> ProcessTable {
+        // The list can outgrow its room between the two calls, so try again.
+        for _ in 0..<5 {
+            if let list = readList() { return ProcessTable(entries: entries(from: list)) }
+        }
+        throw Unreadable()
+    }
+
+    private static func readList() -> ArraySlice<kinfo_proc>? {
         // Every user's, not only yours: Terminal starts its tabs through `login`, which runs as root.
         var query = [CTL_KERN, KERN_PROC, KERN_PROC_ALL]
         var size = 0
-        guard sysctl(&query, 3, nil, &size, nil, 0) == 0 else { return ProcessTable(entries: [:]) }
-        // Room for processes that start between the two calls.
+        guard sysctl(&query, 3, nil, &size, nil, 0) == 0 else { return nil }
         var list = [kinfo_proc](repeating: kinfo_proc(), count: size / MemoryLayout<kinfo_proc>.stride + 32)
         size = list.count * MemoryLayout<kinfo_proc>.stride
-        guard sysctl(&query, 3, &list, &size, nil, 0) == 0 else { return ProcessTable(entries: [:]) }
+        guard sysctl(&query, 3, &list, &size, nil, 0) == 0, size > 0 else { return nil }
+        return list.prefix(size / MemoryLayout<kinfo_proc>.stride)
+    }
+
+    private static func entries(from list: ArraySlice<kinfo_proc>) -> [Int32: Entry] {
         var entries: [Int32: Entry] = [:]
-        for process in list.prefix(size / MemoryLayout<kinfo_proc>.stride) {
+        for process in list {
             let start = process.kp_proc.p_starttime
             let name = withUnsafeBytes(of: process.kp_proc.p_comm) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
             entries[process.kp_proc.p_pid] = Entry(
@@ -25,7 +39,7 @@ struct ProcessTable {
                 start: Date(timeIntervalSince1970: Double(start.tv_sec) + Double(start.tv_usec) / 1_000_000),
                 name: name)
         }
-        return ProcessTable(entries: entries)
+        return entries
     }
 
     /// Which of these agents have a command still running. Claude starts its commands in a shell that first
