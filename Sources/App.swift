@@ -43,13 +43,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The same panel in a normal window, because the notch can hide menu bar icons.
     private func showWindow() {
         hive.refresh()
-        let window = window ?? makeWindow("Busy Bees", HivePanel(hive: hive, openSettings: showSettings))
+        let window = window ?? PanelWindow(title: "Busy Bees", content: HivePanel(hive: hive, openSettings: showSettings))
         self.window = window
         show(window)
     }
 
     func showSettings() {
-        let window = settingsWindow ?? makeWindow("Busy Bees Settings", HiveSettings(hive: hive))
+        let window = settingsWindow ?? PanelWindow(title: "Busy Bees Settings", content: HiveSettings(hive: hive))
         settingsWindow = window
         show(window)
     }
@@ -57,17 +57,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func show(_ window: NSWindow) {
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
-    }
-
-    private func makeWindow(_ title: String, _ content: some View) -> NSWindow {
-        let panel = NSHostingController(rootView: content)
-        let window = NSWindow(contentViewController: panel)
-        window.title = title
-        window.styleMask = [.titled, .closable, .miniaturizable]
-        window.isReleasedWhenClosed = false
-        window.setContentSize(panel.view.fittingSize) // it needs its real size to be centred
-        window.center()
-        return window
     }
 }
 
