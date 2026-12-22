@@ -10,11 +10,27 @@ final class Hive: ObservableObject {
             refresh()
         }
     }
+    @Published var keepResting = (UserDefaults.standard.object(forKey: "keepResting") as? Int).flatMap(KeepResting.init) ?? .hour {
+        didSet {
+            UserDefaults.standard.set(keepResting.rawValue, forKey: "keepResting")
+            refresh()
+        }
+    }
+    @Published var theme = UserDefaults.standard.string(forKey: "theme").flatMap(Theme.init) ?? .honey {
+        didSet { UserDefaults.standard.set(theme.rawValue, forKey: "theme") }
+    }
+    @Published var appearance = UserDefaults.standard.string(forKey: "appearance").flatMap(Appearance.init) ?? .automatic {
+        didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "appearance") }
+    }
+    @Published var showsCount = UserDefaults.standard.object(forKey: "showsCount") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showsCount, forKey: "showsCount") }
+    }
     @Published var showsWindowAtStart = UserDefaults.standard.object(forKey: "showsWindowAtStart") as? Bool ?? true {
         didSet { UserDefaults.standard.set(showsWindowAtStart, forKey: "showsWindowAtStart") }
     }
     private(set) var agents: [Agent] = []
     private var reader = AgentReader()
+    private var cleared = ClearedRows()
     private var timer: Timer?
 
     func start() {
@@ -32,12 +48,18 @@ final class Hive: ObservableObject {
         let next: PanelState
         do {
             agents = try reader.read(processes: ProcessTable.current())
-            next = PanelState(agents: agents)
+            next = PanelState(agents: agents, keepResting: keepResting, cleared: cleared.update(for: agents))
         } catch {
             agents = []
             next = PanelState(problem: true)
         }
         if next != panel { panel = next } // no change, no redraw
+    }
+
+    func clear(_ id: Int32) {
+        guard let agent = agents.first(where: { $0.id == id }) else { return }
+        cleared.clear(agent)
+        refresh()
     }
 
     func open(_ id: Int32) {

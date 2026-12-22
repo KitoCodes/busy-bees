@@ -107,12 +107,14 @@ In the menu bar, the number beside the bee is how many agents are working. An ex
 | In the list | What it means |
 | --- | --- |
 | **Red** | The agent asked you something. These come first. |
-| **Yellow** | The agent is working. Its helpers are listed under it. |
+| **Yellow** | The agent is working. Its helpers are listed under it. Another theme changes this colour. |
 | **Grey box with a prompt** | It stopped talking but left a command running. It isn't counted as working. |
 | **Question mark** | Busy Bees can't tell, so it says so. |
-| **Resting** | Open chats waiting for your next message. Click the line to show or hide them. |
+| **Resting** | Open chats waiting for your next message. Click the line to show or hide them. After an hour they leave the list, but stay open in Claude. |
 
 Click a Claude app chat to open it. Click a terminal agent to bring the terminal app forward, then pick the tab yourself.
+
+**To clear a row**, press the **x** on it. Rows that don't need you show it when you point at them. The chat itself isn't touched, and a question you clear still waits for your answer. The row comes back when something new happens in that chat, or when you open Busy Bees again.
 
 ## Detailed mode
 
@@ -124,6 +126,13 @@ Want to see what your agents are doing? Press the gear, or Command and comma, an
 
 It is off until you turn it on, because Busy Bees has to read the end of those chats. It shows short descriptions, never the commands themselves. Nothing is saved, and nothing leaves your Mac.
 
+## Settings
+
+- **Theme:** Honey, Mint, Sky, Lavender or Rose.
+- **Appearance:** light, dark, or the same as your Mac.
+- **Hide resting chats after:** 1 hour, 4 hours, 1 day, or never.
+- **Show the number in the menu bar:** on or off.
+
 Settings can also open Busy Bees when you log in, keep its window closed at the start, and show the welcome again.
 
 ## Good to know
@@ -132,6 +141,7 @@ Settings can also open Busy Bees when you log in, keep its window closed at the 
 > Busy Bees only looks. It never changes Claude's files, and it opens your chats only in detailed mode.
 
 - It checks every 3 seconds.
+- A menu left open in a terminal isn't a question. After an hour, Busy Bees counts that chat as resting.
 - Chats in the cloud are not shown.
 - "Finished but not read yet" is not shown. Only the Claude app knows that.
 - After Busy Bees starts, an agent that was already working may show too short a time.

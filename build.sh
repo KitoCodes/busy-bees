@@ -26,7 +26,7 @@ flags=(-swift-version 6)
 # Other Swift versions may warn about other things, which must not stop anyone from installing.
 if [[ "${1:-}" != install ]]; then flags+=(-warnings-as-errors); fi
 native=(-target "$(target "$(uname -m)")")
-data=(Sources/{Agent,ChatPeek,ProcessTable,AgentReader,PanelState}.swift)
+data=(Sources/{Agent,ChatPeek,ProcessTable,AgentReader,PanelState,ClearedRows}.swift)
 
 name="Busy Bees"
 binary=BusyBees
@@ -43,7 +43,7 @@ if [[ "${1:-}" == list ]]; then
 fi
 
 if [[ "${1:-}" == pictures ]]; then
-    swiftc $flags $native $data Sources/{BeeView,WorkingDots,PanelView,SettingsView,WelcomeFrame,WelcomeView,MenuBarGlyph}.swift Tools/*.swift -o build/pictures
+    swiftc $flags $native $data Sources/{BeeView,Theme,WorkingDots,PanelView,SettingsView,WelcomeFrame,WelcomeView,MenuBarGlyph}.swift Tools/*.swift -o build/pictures
     build/pictures build
     iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns
     tiffutil -cathidpicheck build/disk-image@1x.png build/disk-image@2x.png -out Resources/disk-image/background.tiff

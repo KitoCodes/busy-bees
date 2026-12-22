@@ -89,7 +89,7 @@ private struct MenuBarLabel: View {
     var body: some View {
         HStack(spacing: 3) {
             Image(nsImage: MenuBarGlyph.image(MenuBarGlyph.look(for: hive.panel.mood)))
-            if hive.panel.workingCount > 0 { Text("\(hive.panel.workingCount)").monospacedDigit() }
+            if hive.showsCount, hive.panel.workingCount > 0 { Text("\(hive.panel.workingCount)").monospacedDigit() }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Busy Bees: \(hive.panel.headline). \(hive.panel.workingCount) working.")
@@ -101,8 +101,9 @@ private struct HivePanel: View {
     var openSettings: @MainActor () -> Void
 
     var body: some View {
-        PanelView(state: hive.panel, actions: PanelActions(open: { hive.open($0) }, openSettings: openSettings, quit: { NSApp.terminate(nil) }))
+        PanelView(state: hive.panel, actions: PanelActions(open: { hive.open($0) }, clear: { hive.clear($0) }, openSettings: openSettings, quit: { NSApp.terminate(nil) }))
             .onAppear(perform: hive.refresh)
+            .modifier(HiveLook(hive: hive))
     }
 }
 
@@ -110,7 +111,7 @@ private struct HiveWelcome: View {
     @ObservedObject var hive: Hive
     var finish: @MainActor () -> Void
 
-    var body: some View { WelcomeView(detailed: $hive.detailed, finish: finish) }
+    var body: some View { WelcomeView(detailed: $hive.detailed, finish: finish).modifier(HiveLook(hive: hive)) }
 }
 
 private struct HiveSettings: View {
@@ -118,7 +119,18 @@ private struct HiveSettings: View {
     var showWelcome: @MainActor () -> Void
 
     var body: some View {
-        SettingsView(detailed: $hive.detailed, showsWindowAtStart: $hive.showsWindowAtStart,
+        SettingsView(theme: $hive.theme, appearance: $hive.appearance, detailed: $hive.detailed, keepResting: $hive.keepResting,
+                     showsCount: $hive.showsCount, showsWindowAtStart: $hive.showsWindowAtStart,
                      opensAtLogin: LoginItem.isOn, setOpensAtLogin: LoginItem.set, showWelcome: showWelcome)
+            .modifier(HiveLook(hive: hive))
+    }
+}
+
+/// Your theme, for everything inside a window.
+private struct HiveLook: ViewModifier {
+    @ObservedObject var hive: Hive
+
+    func body(content: Content) -> some View {
+        content.environment(\.theme, hive.theme).background(WindowAppearance(appearance: hive.appearance))
     }
 }

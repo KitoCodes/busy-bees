@@ -98,7 +98,7 @@ let working = bee(2, "Write the launch plan", "Website", .working, 12, helpers: 
 let terminal = bee(3, "Clean up photos", "Home folder", .working, 0, .terminal)
 let command = bee(4, "Test server", "volunteer-hub", .background, 90, .terminal)
 let unknown = bee(5, "Untitled chat", "Unknown folder", .unknown, 0, .other)
-let resting = (10..<16).map { bee($0, ["Chess trainer", "Economics notes", "Winter poster"][Int($0) % 3], "School", .idle, Double($0 - 9) * 200) }
+let resting = (10..<16).map { bee($0, ["Chess trainer", "Economics notes", "Winter poster"][Int($0) % 3], "School", .idle, Double($0 - 9) * 9) }
 let long = bee(6, "A very long chat title that can't possibly fit on one line of this panel", "a-folder-with-a-very-long-name", .waiting(reason: "input needed"), 5000,
                helpers: ["A helper whose job also has a name that is much too long for the panel"])
 let detailedWaiting = bee(1, "Fix the booking page", "bakery-site", .waiting(reason: "permission prompt"), 2,
@@ -126,10 +126,19 @@ for (name, state, showsResting) in states {
     }
 }
 for dark in [false, true] {
-    let settings = SettingsView(detailed: .constant(true), showsWindowAtStart: .constant(true), opensAtLogin: false)
+    let settings = SettingsView(theme: .constant(.honey), appearance: .constant(.automatic), detailed: .constant(true),
+                                keepResting: .constant(.hour), showsCount: .constant(true), showsWindowAtStart: .constant(true), opensAtLogin: false)
         .background(Color(nsColor: .windowBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     try png(settings, scale: 2, dark: dark, to: folder.appendingPathComponent("settings-\(dark ? "dark" : "light").png"))
+}
+for theme in Theme.allCases {
+    for dark in [false, true] {
+        let view = PanelView(state: PanelState(agents: [waiting, working], now: now)).environment(\.theme, theme)
+            .background(Color(nsColor: .windowBackgroundColor))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        try png(view, scale: 2, dark: dark, to: folder.appendingPathComponent("theme-\(theme.rawValue)-\(dark ? "dark" : "light").png"))
+    }
 }
 try png(BannerView(), scale: 2, to: folder.appendingPathComponent("banner.png"))
 for step in OpenStep.Step.allCases {

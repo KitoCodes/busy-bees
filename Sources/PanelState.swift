@@ -12,6 +12,8 @@ struct PanelState: Equatable {
         var place: String
         var openHint: String
         var peek: ChatPeek?
+        /// Not while it works: the count of working agents has to stay true.
+        var canClear: Bool { look != .working }
     }
 
     enum Look: Equatable { case waiting, working, unknown, background, idle }
@@ -19,12 +21,17 @@ struct PanelState: Equatable {
 
     var active: [Row] = []
     var resting: [Row] = []
+    /// Open chats left out of the list, because you closed the row or nothing happened in them for a while.
+    var hiddenCount = 0
     var problem = false
 
-    init(agents: [Agent] = [], problem: Bool = false, now: Date = .now) {
-        let rows = agents.map { Row(agent: $0, now: now) }
+    init(agents: [Agent] = [], problem: Bool = false, now: Date = .now, keepResting: KeepResting = .hour, cleared: Set<Int32> = []) {
+        let settled = agents.map { $0.settled(at: now) }
+        let listed = settled.filter { !cleared.contains($0.id) && !keepResting.hides($0, at: now) }
+        let rows = listed.map { Row(agent: $0, now: now) }
         active = rows.filter { $0.look != .idle }
         resting = rows.filter { $0.look == .idle }
+        hiddenCount = settled.count - listed.count
         self.problem = problem
     }
 
@@ -36,7 +43,7 @@ struct PanelState: Equatable {
         if problem { return .confused }
         if waitingCount > 0 { return .needsYou }
         if workingCount > 0 { return .working }
-        return active.isEmpty && resting.isEmpty ? .empty : .resting
+        return active.isEmpty && resting.isEmpty && hiddenCount == 0 ? .empty : .resting
     }
 
     var headline: String {
@@ -65,6 +72,38 @@ struct PanelState: Equatable {
     }
 }
 
+/// How long a chat stays in the list after its agent finished.
+enum KeepResting: Int, CaseIterable {
+    case hour = 1, fourHours = 4, day = 24, always = 0
+
+    var name: String {
+        switch self {
+        case .hour: "1 hour"
+        case .fourHours: "4 hours"
+        case .day: "1 day"
+        case .always: "Never"
+        }
+    }
+
+    func hides(_ agent: Agent, at now: Date) -> Bool {
+        guard self != .always, agent.state == .idle, let since = agent.since else { return false }
+        return now.timeIntervalSince(since) >= Double(rawValue) * 3600
+    }
+}
+
+private extension Agent {
+    /// Claude also says "waiting" when only a menu is open in the terminal. That can stay open for days without
+    /// anyone being asked anything, so after an hour it counts as resting. A real question never does.
+    func settled(at now: Date) -> Agent {
+        guard state == .waiting(reason: "dialog open"), let since, now.timeIntervalSince(since) >= 3600 else { return self }
+        var agent = self
+        agent.state = .idle
+        agent.helpers = []
+        agent.peek = nil
+        return agent
+    }
+}
+
 private extension PanelState.Row {
     init(agent: Agent, now: Date) {
         id = agent.id
@@ -79,7 +118,8 @@ private extension PanelState.Row {
             look = .waiting
             let need = switch reason {
             case "permission prompt", "sandbox request": "Needs your OK"
-            case "input needed", "dialog open": "Has a question"
+            case "input needed": "Has a question"
+            case "dialog open": "Has a menu open"
             default: "Waiting for you"
             }
             status = time.map { "\(need), \($0)" } ?? need

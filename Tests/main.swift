@@ -226,6 +226,37 @@ let spans: [(Double, String?)] = [(-5, nil), (59, nil), (60, "1 min"), (3599, "5
                                  (3600, "1 hour"), (7200, "2 hours"), (172_799, "47 hours"), (172_800, "2 days")]
 check("lengths of time", spans.allSatisfy { Elapsed.words(from: now.addingTimeInterval(-$0.0), to: now) == $0.1 })
 
+// Letting go of quiet chats
+@MainActor func after(_ hours: Double, _ state: Agent.State, keep: KeepResting = .hour) -> PanelState {
+    PanelState(agents: [made(state, ago: hours * 3600)], now: now, keepResting: keep)
+}
+check("a resting chat leaves after an hour, not before", after(0.99, .idle).resting.count == 1 && after(1, .idle).resting.isEmpty)
+check("or after the time you choose", after(23, .idle, keep: .day).resting.count == 1 && after(24, .idle, keep: .day).resting.isEmpty
+      && after(900, .idle, keep: .always).resting.count == 1)
+check("hidden chats still count as open", after(5, .idle).mood == .resting && after(5, .idle).headline == "Nobody is working")
+check("a real question stays until you answer", ["input needed", "permission prompt", "sandbox request", nil, "new word"].allSatisfy {
+    after(90, .waiting(reason: $0)).mood == .needsYou })
+check("an open menu is not called a question", after(0.5, .waiting(reason: "dialog open")).active.first?.status == "Has a menu open, 30 min")
+check("a forgotten menu stops asking for you", after(34, .waiting(reason: "dialog open")).mood == .resting
+      && after(34, .waiting(reason: "dialog open"), keep: .always).resting.count == 1)
+check("working, commands and unknowns stay", [.working, .background, .unknown].allSatisfy { after(90, $0).active.count == 1 })
+check("a chat with no time stays", PanelState(agents: [made(.idle, ago: nil)], now: now).resting.count == 1)
+
+// Rows you closed
+var cleared = ClearedRows()
+let question = made(.waiting(reason: "input needed"))
+cleared.clear(question)
+let left = PanelState(agents: [question, made(.working, id: 2)], now: now, cleared: cleared.update(for: [question, made(.working, id: 2)]))
+check("a cleared question is gone, the rest stays", left.mood == .working && left.active.map(\.id) == [2] && left.hiddenCount == 1)
+check("it stays away while nothing changes", cleared.update(for: [question]) == [1])
+check("a new question brings it back", cleared.update(for: [made(.waiting(reason: "input needed"), ago: 5)]).isEmpty)
+check("and it isn't hidden again later", cleared.update(for: [question]).isEmpty)
+cleared.clear(question)
+check("so does working again", cleared.update(for: [made(.working)]).isEmpty)
+cleared.clear(question)
+check("a chat that closed is forgotten", cleared.update(for: []).isEmpty && cleared.update(for: [question]).isEmpty)
+check("working rows can't be cleared", !panel(.working).active[0].canClear && panel(.waiting(reason: nil)).active[0].canClear)
+
 // The real process list
 let table = try ProcessTable.current()
 check("sees itself", table.entries[getpid()]?.name == "tests" && table.ancestors(of: getpid()).first == getppid())

@@ -6,7 +6,7 @@ struct BeeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hops = 0
 
-    static let honey = [Color(red: 1.0, green: 0.82, blue: 0.30), Color(red: 0.96, green: 0.62, blue: 0.13)]
+    nonisolated static let honey = [Color(red: 1.0, green: 0.82, blue: 0.30), Color(red: 0.96, green: 0.62, blue: 0.13)]
     static let ink = Color(red: 0.23, green: 0.16, blue: 0.12)
 
     var body: some View {
@@ -59,6 +59,7 @@ struct BeeBody: View {
     var face: Face
     var bold = false // bigger features for tiny icons
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.theme) private var theme
 
     /// Antennae and sting sit on the panel itself, so they need a lighter colour in dark mode.
     private var outline: Color { colorScheme == .dark ? Color(red: 0.80, green: 0.62, blue: 0.42) : BeeView.ink }
@@ -69,7 +70,7 @@ struct BeeBody: View {
             wing.rotationEffect(.degrees(face == .asleep ? 2 : 24), anchor: .bottom).offset(x: 14, y: -25)
             Triangle().fill(outline).frame(width: 13, height: 13).offset(x: 46, y: 11) // sting
             Capsule(style: .circular)
-                .fill(LinearGradient(colors: BeeView.honey, startPoint: .top, endPoint: .bottom))
+                .fill(LinearGradient(colors: theme.colors, startPoint: .top, endPoint: .bottom))
                 .overlay(alignment: .leading) {
                     HStack(spacing: bold ? 9 : 8) { stripe; stripe }.padding(.leading, 45)
                 }

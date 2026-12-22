@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PanelActions {
     var open: @MainActor (Int32) -> Void = { _ in }
+    var clear: @MainActor (Int32) -> Void = { _ in }
     var openSettings: @MainActor () -> Void = {}
     var quit: @MainActor () -> Void = {}
 }
@@ -66,13 +67,13 @@ struct PanelView: View {
     @ViewBuilder private var list: some View {
         VStack(spacing: 6) {
             ForEach(state.active) { row in
-                AgentRow(row: row) { actions.open(row.id) }
+                AgentRow(row: row, open: { actions.open(row.id) }, clear: { actions.clear(row.id) })
             }
             if !state.resting.isEmpty {
                 restingHeader
                 if restingIsOpen {
                     ForEach(state.resting) { row in
-                        AgentRow(row: row) { actions.open(row.id) }
+                        AgentRow(row: row, open: { actions.open(row.id) }, clear: { actions.clear(row.id) })
                     }
                 }
             }
@@ -104,7 +105,9 @@ struct PanelView: View {
 private struct AgentRow: View {
     var row: PanelState.Row
     var open: () -> Void
+    var clear: () -> Void
     @State private var isHovered = false
+    @Environment(\.theme) private var theme
 
     var body: some View {
         Button(action: open) {
@@ -114,6 +117,7 @@ private struct AgentRow: View {
                     Text(row.title)
                         .font(.body.weight(.medium))
                         .lineLimit(1)
+                        .padding(.trailing, row.canClear ? 20 : 0) // room for the close button
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(row.status)
                             .font(.callout)
@@ -144,13 +148,29 @@ private struct AgentRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
         .help("\(row.title)\n\(row.openHint)")
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(([row.title, row.status, "Folder: \(row.folder)", row.place] + row.helpers.map { "Helper: \($0)" } + (row.peek?.asked.map { ["You asked: \($0)"] } ?? []) + (row.peek?.steps ?? [])).joined(separator: ". "))
         .accessibilityHint(row.openHint)
         .accessibilityAction(.default, open)
+        .accessibilityActions { if row.canClear { Button("Clear", action: clear) } }
+        .overlay(alignment: .topTrailing) { if row.canClear, isHovered || row.look == .waiting { clearButton } }
+        .onHover { isHovered = $0 }
+    }
+
+    private var clearButton: some View {
+        Button(action: clear) {
+            Image(systemName: "xmark")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(.secondary)
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(5)
+        .help("Clear this row. It comes back when something new happens in the chat.")
+        .accessibilityHidden(true) // the row itself offers "Clear"
     }
 
     /// What you asked, then the newest steps with the current one last and darkest.
@@ -183,7 +203,7 @@ private struct AgentRow: View {
     @ViewBuilder private var marker: some View {
         switch row.look {
         case .waiting: circle(Color(red: 0.86, green: 0.26, blue: 0.20), .white) { symbol("exclamationmark") }
-        case .working: circle(BeeView.honey[0], BeeView.ink) { WorkingDots() }
+        case .working: circle(theme.colors[0], BeeView.ink) { WorkingDots() }
         case .unknown: circle(Color.gray.opacity(0.3), .primary) { symbol("questionmark") }
         case .background: circle(Color.gray.opacity(0.3), .primary) { symbol("terminal") }
         case .idle: circle(Color.gray.opacity(0.18), .secondary) { symbol("moon.zzz") }

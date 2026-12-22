@@ -1,7 +1,11 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Binding var theme: Theme
+    @Binding var appearance: Appearance
     @Binding var detailed: Bool
+    @Binding var keepResting: KeepResting
+    @Binding var showsCount: Bool
     @Binding var showsWindowAtStart: Bool
     @State var opensAtLogin: Bool
     var setOpensAtLogin: @MainActor (Bool) -> String? = { _ in nil }
@@ -10,6 +14,26 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                LabeledContent("Theme") {
+                    HStack(spacing: 8) { ForEach(Theme.allCases, id: \.self, content: swatch) }
+                }
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(Appearance.allCases, id: \.self) { Text($0.name).tag($0) }
+                }
+            }
+            Section {
+                Picker(selection: $keepResting) {
+                    ForEach(KeepResting.allCases, id: \.self) { Text($0.name).tag($0) }
+                } label: {
+                    Text("Hide resting chats after")
+                    Text("They stay open in Claude, and come back here when they work again.")
+                }
+                Toggle(isOn: $showsCount) {
+                    Text("Show the number in the menu bar")
+                    Text("How many agents are working, next to the bee.")
+                }
+            }
             Section {
                 Toggle(isOn: $detailed) {
                     Text("Detailed mode")
@@ -44,6 +68,21 @@ struct SettingsView: View {
         .toggleStyle(.switch)
         .frame(width: 420)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func swatch(_ choice: Theme) -> some View {
+        Button { theme = choice } label: {
+            Circle()
+                .fill(LinearGradient(colors: choice.colors, startPoint: .top, endPoint: .bottom))
+                .frame(width: 20, height: 20)
+                .padding(3)
+                .overlay(Circle().strokeBorder(.primary, lineWidth: theme == choice ? 2 : 0))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(choice.name)
+        .accessibilityLabel(choice.name)
+        .accessibilityAddTraits(theme == choice ? .isSelected : [])
     }
 
     private func note(_ text: String) -> some View {
