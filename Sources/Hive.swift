@@ -31,7 +31,7 @@ final class Hive: ObservableObject {
         reader.detailed = detailed
         let next: PanelState
         do {
-            agents = try reader.read(processes: .current())
+            agents = try reader.read(processes: ProcessTable.current())
             next = PanelState(agents: agents)
         } catch {
             agents = []
@@ -47,7 +47,7 @@ final class Hive: ObservableObject {
             return
         }
         // A terminal has no link to one chat, so bring forward the app the agent runs inside.
-        let app = ProcessTable.current().ancestors(of: id).lazy
+        let app = ((try? ProcessTable.current())?.ancestors(of: id) ?? []).lazy
             .compactMap { NSRunningApplication(processIdentifier: $0) }
             .first { $0.activationPolicy == .regular }
         guard let place = app?.bundleURL else {

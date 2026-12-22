@@ -26,10 +26,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let copies = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
-        if copies.count > 1 { exit(0) } // one bee in the menu bar is enough
+        if isSecondCopy { exit(0) } // one bee in the menu bar is enough
         hive.start()
         if hive.showsWindowAtStart { showWindow() }
+    }
+
+    /// The oldest copy stays. Without that rule, two copies opened at the same moment would both quit.
+    private var isSecondCopy: Bool {
+        func age(_ app: NSRunningApplication) -> (Date, pid_t) { (app.launchDate ?? .distantFuture, app.processIdentifier) }
+        return NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .contains { age($0) < age(.current) }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
