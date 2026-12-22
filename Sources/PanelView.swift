@@ -2,13 +2,14 @@ import SwiftUI
 
 struct PanelActions {
     var open: @MainActor (Int32) -> Void = { _ in }
+    var openSettings: @MainActor () -> Void = {}
     var quit: @MainActor () -> Void = {}
 }
 
 struct PanelView: View {
     var state: PanelState
     var actions = PanelActions()
-    /// nil until Kito chooses. Then resting agents show only when nobody else is listed.
+    /// nil until you choose. Then resting agents show only when nobody else is listed.
     @State var showsResting: Bool?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -47,6 +48,9 @@ struct PanelView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
+                Button(action: actions.openSettings) { Image(systemName: "gearshape") }
+                    .help("Settings")
+                    .accessibilityLabel("Settings")
                 Button("Quit", action: actions.quit)
             }
         }
@@ -56,7 +60,7 @@ struct PanelView: View {
 
     private var lineCount: Int {
         let resting = restingIsOpen ? state.resting.count * 2 : 0
-        return state.active.reduce(0) { $0 + 2 + $1.helpers.count } + resting
+        return state.active.reduce(0) { $0 + 2 + $1.helpers.count + ($1.peek.map { $0.steps.count + ($0.asked == nil ? 0 : 1) } ?? 0) } + resting
     }
 
     @ViewBuilder private var list: some View {
@@ -130,6 +134,7 @@ private struct AgentRow: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
+                    if let peek = row.peek, peek != ChatPeek() { details(peek) }
                 }
             }
             .padding(.horizontal, 10)
@@ -143,9 +148,28 @@ private struct AgentRow: View {
         .help("\(row.title)\n\(row.openHint)")
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(([row.title, row.status, "Folder: \(row.folder)", row.place] + row.helpers.map { "Helper: \($0)" }).joined(separator: ". "))
+        .accessibilityLabel(([row.title, row.status, "Folder: \(row.folder)", row.place] + row.helpers.map { "Helper: \($0)" } + (row.peek?.asked.map { ["You asked: \($0)"] } ?? []) + (row.peek?.steps ?? [])).joined(separator: ". "))
         .accessibilityHint(row.openHint)
         .accessibilityAction(.default, open)
+    }
+
+    /// What you asked, then the newest steps with the current one last and darkest.
+    private func details(_ peek: ChatPeek) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if let asked = peek.asked {
+                Text("“\(asked)”").italic().foregroundStyle(.secondary).lineLimit(2)
+            }
+            ForEach(Array(peek.steps.enumerated()), id: \.offset) { index, step in
+                let isNewest = index == peek.steps.count - 1
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: isNewest ? "arrow.right" : "checkmark").font(.caption2.weight(.bold)).frame(width: 12)
+                    Text(step).lineLimit(isNewest ? 2 : 1)
+                }
+                .foregroundStyle(isNewest ? .primary : .secondary)
+            }
+        }
+        .font(.caption)
+        .padding(.top, 4)
     }
 
     /// Dark enough to read on a light panel, light enough on a dark one.

@@ -11,6 +11,7 @@ struct PanelState: Equatable {
         var helpers: [String]
         var place: String
         var openHint: String
+        var peek: ChatPeek?
     }
 
     enum Look: Equatable { case waiting, working, unknown, background, idle }
@@ -70,6 +71,7 @@ private extension PanelState.Row {
         title = agent.title
         folder = agent.folder
         helpers = agent.helpers
+        peek = agent.peek
         let time = agent.since.flatMap { Elapsed.words(from: $0, to: now) }
         let isNew = agent.since != nil && time == nil // less than a minute
         switch agent.state {

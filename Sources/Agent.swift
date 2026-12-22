@@ -18,6 +18,8 @@ struct Agent: Equatable, Identifiable {
     var since: Date?
     var home: Home
     var helpers: [String] = []
+    /// Only filled in detailed mode.
+    var peek: ChatPeek?
 
     /// The Claude app's own link to this chat.
     var chatLink: URL? {
@@ -27,7 +29,7 @@ struct Agent: Equatable, Identifiable {
 }
 
 extension Agent {
-    /// Who needs Kito comes first, then who is busy. Resting ones go last, newest first.
+    /// Who needs you comes first, then who is busy. Resting ones go last, newest first.
     static func sorted(_ agents: [Agent]) -> [Agent] {
         agents.sorted { a, b in
             if a.state.rank != b.state.rank { return a.state.rank < b.state.rank }
@@ -105,7 +107,7 @@ struct SessionRecord: Decodable, Equatable {
 }
 
 enum FolderName {
-    /// The project's name as Kito knows it, not the hidden places Claude may work in.
+    /// The project's name as you know it, not the hidden places Claude may work in.
     static func short(for path: String?, home: String = NSHomeDirectory()) -> String {
         guard let path, !path.isEmpty else { return "No folder" }
         if path.contains("/Claude/scratch-workspaces/") { return "No folder" }

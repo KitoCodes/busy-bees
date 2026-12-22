@@ -4,6 +4,15 @@ import AppKit
 @MainActor
 final class Hive: ObservableObject {
     @Published private(set) var panel = PanelState()
+    @Published var detailed = UserDefaults.standard.bool(forKey: "detailed") {
+        didSet {
+            UserDefaults.standard.set(detailed, forKey: "detailed")
+            refresh()
+        }
+    }
+    @Published var showsWindowAtStart = UserDefaults.standard.object(forKey: "showsWindowAtStart") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showsWindowAtStart, forKey: "showsWindowAtStart") }
+    }
     private(set) var agents: [Agent] = []
     private var reader = AgentReader()
     private var timer: Timer?
@@ -19,6 +28,7 @@ final class Hive: ObservableObject {
     }
 
     func refresh() {
+        reader.detailed = detailed
         let next: PanelState
         do {
             agents = try reader.read(processes: .current())

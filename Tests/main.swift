@@ -11,10 +11,10 @@ let files = FileManager.default
 let root = files.temporaryDirectory.appendingPathComponent("busy-bees-\(getpid())")
 let sessions = root.appendingPathComponent("sessions")
 let now = Date(timeIntervalSince1970: 1_797_929_000)
-let chat = "local_19a19f3a-d540-4f93-b252-d3b04e477fe9"
+let chat = "local_00000000-0000-4000-8000-000000000001"
 
 @MainActor func write(_ pid: Int32, _ fields: [String: Any]) throws {
-    var all: [String: Any] = ["pid": Int(pid), "sessionId": UUID().uuidString, "cwd": "/Users/k/Desktop/OS/Diakh", "name": "Chat \(pid)"]
+    var all: [String: Any] = ["pid": Int(pid), "sessionId": UUID().uuidString, "cwd": "/Users/k/Projects/website", "name": "Chat \(pid)"]
     all.merge(fields) { $1 }
     try JSONSerialization.data(withJSONObject: all).write(to: sessions.appendingPathComponent("\(pid).json"))
 }
@@ -110,6 +110,37 @@ try write(40, ["sessionId": session, "status": "busy", "statusUpdatedAt": ms(5)]
 let fresh = try reader.read(processes: processes([40])).first
 check("a new turn starts from zero", fresh?.since == now.addingTimeInterval(-5) && fresh?.helpers == [])
 
+// Detailed mode
+func line(_ type: String, _ content: Any, _ extra: [String: Any] = [:]) -> Data {
+    let entry: [String: Any] = ["type": type, "message": ["content": content]]
+    return try! JSONSerialization.data(withJSONObject: entry.merging(extra) { $1 })
+}
+func tool(_ name: String, _ input: [String: Any]) -> [[String: Any]] { [["type": "tool_use", "name": name, "input": input]] }
+let talk = [
+    line("user", "Old question"), line("assistant", [["type": "text", "text": "Old answer"]]),
+    line("user", "<system-reminder>\nnote\n</system-reminder>\n\nFix the **menu**\nplease"),
+    line("user", "Hidden note", ["isMeta": true]), line("user", [["type": "tool_result", "content": "out"]]),
+    line("assistant", [["type": "thinking", "thinking": "hm"]]), line("assistant", [["type": "text", "text": "\n## I'll look `first`\nMore"]]),
+    line("assistant", tool("Read", ["file_path": "/a/b/Menu.swift"])), line("assistant", tool("Grep", [:]), ["isSidechain": true]),
+    line("assistant", tool("Bash", ["command": "curl -H token:abc"])), Data("{\"type\": \"assis".utf8),
+]
+check("your words and the steps since", ChatPeek(lines: talk) == ChatPeek(asked: "Fix the menu", steps: ["I'll look first", "Reading Menu.swift", "Running a command"]))
+check("only the newest steps", ChatPeek(lines: talk + [line("assistant", tool("mcp__x__send_mail", [:]))]).steps == ["Reading Menu.swift", "Running a command", "Using send mail"])
+check("shows the question it asks", ChatPeek(lines: [line("assistant", tool("AskUserQuestion", ["questions": [["question": "Which one?"]]]))]).steps == ["Asks: Which one?"])
+check("long text is cut", ChatPeek(lines: [line("user", String(repeating: "a", count: 500))]).asked?.count == 160)
+check("messages from apps are not yours", ChatPeek(lines: [line("user", "<task-notification>x</task-notification>")]).asked == nil)
+let chatFile = root.appendingPathComponent("projects/some-project/\(session).jsonl")
+try Data(talk.joined(separator: Data("\n".utf8))).write(to: chatFile)
+check("off unless you turn it on", try reader.read(processes: processes([40])).first?.peek == nil)
+reader.detailed = true
+check("detailed mode looks inside a busy chat", try reader.read(processes: processes([40])).first?.peek?.asked == "Fix the menu")
+var peeks = ChatPeekReader()
+peeks.tailSize = 200
+check("reads only the end of a big chat", peeks.read(chatFile)?.asked == nil && peeks.read(chatFile)?.steps == ["Running a command"])
+check("a missing chat shows nothing", peeks.read(root.appendingPathComponent("none.jsonl")) == nil)
+try write(40, ["sessionId": session, "status": "idle", "statusUpdatedAt": ms(1)])
+check("resting chats are never opened", try reader.read(processes: processes([40])).first?.peek == nil)
+
 // A folder that can't be opened is a problem, not "nobody"
 try files.setAttributes([.posixPermissions: 0], ofItemAtPath: sessions.path)
 var refused = false
@@ -119,7 +150,7 @@ try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: sessions.path)
 try files.removeItem(at: root)
 
 // Folder names
-check("plain folder", FolderName.short(for: "/Users/k/Desktop/OS/Diakh", home: "/Users/k") == "Diakh")
+check("plain folder", FolderName.short(for: "/Users/k/Projects/website", home: "/Users/k") == "website")
 check("home folder", FolderName.short(for: "/Users/k", home: "/Users/k") == "Home folder")
 check("worktree shows its project", FolderName.short(for: "/Users/k/OS/cafe/.claude/worktrees/odd-name-1", home: "/Users/k") == "cafe")
 check("the app's own folders", FolderName.short(for: "/Users/k/Library/Application Support/Claude/scratch-workspaces/a/b") == "No folder")

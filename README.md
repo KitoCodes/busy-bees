@@ -7,8 +7,13 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/KitoCodes/busy-bees/actions/workflows/test.yml"><img src="https://github.com/KitoCodes/busy-bees/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+</p>
+
+<p align="center">
   <a href="#install">Install</a> &nbsp;·&nbsp;
   <a href="#what-you-see">What you see</a> &nbsp;·&nbsp;
+  <a href="#detailed-mode">Detailed mode</a> &nbsp;·&nbsp;
   <a href="#good-to-know">Good to know</a> &nbsp;·&nbsp;
   <a href="#how-it-knows">How it knows</a>
 </p>
@@ -58,10 +63,22 @@ In the menu bar, the number beside the bee is how many agents are working. An ex
 
 Click a Claude app chat to open it. Click a terminal agent to bring the terminal app forward, then pick the tab yourself.
 
+## Detailed mode
+
+Want to see what your agents are doing? Press the gear, or Command and comma, and turn on **Detailed mode**. Every agent that is working or needs you then shows what you asked and its last three steps.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/detailed-dark.png"><img src="docs/detailed-light.png" width="380" alt="Two agents in detailed mode, each with your question and its newest steps"></picture>
+</p>
+
+It is off until you turn it on, because Busy Bees has to read the end of those chats. It shows short descriptions, never the commands themselves. Nothing is saved, and nothing leaves your Mac.
+
+Settings can also open Busy Bees when you log in, and keep its window closed at the start.
+
 ## Good to know
 
 > [!NOTE]
-> Busy Bees only looks. It never changes Claude's files, and it never opens your messages.
+> Busy Bees only looks. It never changes Claude's files, and it opens your chats only in detailed mode.
 
 - It checks every 3 seconds.
 - Chats in the cloud are not shown.
@@ -97,3 +114,21 @@ claude agents --json
 ```
 
 The first runs the tests. The second redraws the banner and every panel state into `build/`, with made-up names, and replaces the app icon in `Resources/`.
+
+## Remove it
+
+Turn off **Open when I log in** in Settings, quit the app, then run:
+
+```bash
+rm -rf ~/"Applications/Busy Bees.app"
+```
+
+```bash
+defaults delete ge.kito.busy-bees
+```
+
+## Help out
+
+Ideas and fixes are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). For security problems, see [SECURITY.md](SECURITY.md).
+
+This is a hobby project. It is not made or supported by Anthropic. The code is free to use under the [MIT licence](LICENSE).

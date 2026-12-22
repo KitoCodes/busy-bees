@@ -90,10 +90,10 @@ struct BannerView: View {
 
 let now = Date.now
 @MainActor func bee(_ id: Int32, _ title: String, _ folder: String, _ state: Agent.State, _ minutes: Double,
-                    _ home: Agent.Home = .app(chat: "x"), helpers: [String] = []) -> Agent {
-    Agent(id: id, title: title, folder: folder, state: state, since: now.addingTimeInterval(-minutes * 60), home: home, helpers: helpers)
+                    _ home: Agent.Home = .app(chat: "x"), helpers: [String] = [], peek: ChatPeek? = nil) -> Agent {
+    Agent(id: id, title: title, folder: folder, state: state, since: now.addingTimeInterval(-minutes * 60), home: home, helpers: helpers, peek: peek)
 }
-let waiting = bee(1, "Fix the booking page", "cafe-bot", .waiting(reason: "permission prompt"), 2)
+let waiting = bee(1, "Fix the booking page", "bakery-site", .waiting(reason: "permission prompt"), 2)
 let working = bee(2, "Write the launch plan", "Website", .working, 12, helpers: ["Read the old plan", "Check the prices"])
 let terminal = bee(3, "Clean up photos", "Home folder", .working, 0, .terminal)
 let command = bee(4, "Test server", "volunteer-hub", .background, 90, .terminal)
@@ -101,11 +101,16 @@ let unknown = bee(5, "Untitled chat", "Unknown folder", .unknown, 0, .other)
 let resting = (10..<16).map { bee($0, ["Chess trainer", "Economics notes", "Winter poster"][Int($0) % 3], "School", .idle, Double($0 - 9) * 200) }
 let long = bee(6, "A very long chat title that can't possibly fit on one line of this panel", "a-folder-with-a-very-long-name", .waiting(reason: "input needed"), 5000,
                helpers: ["A helper whose job also has a name that is much too long for the panel"])
+let detailedWaiting = bee(1, "Fix the booking page", "bakery-site", .waiting(reason: "permission prompt"), 2,
+    peek: ChatPeek(asked: "The booking button does nothing on phones. Can you fix it?", steps: ["Reading booking.js", "Changing booking.js", "Run the booking tests"]))
+let detailedWorking = bee(2, "Write the launch plan", "Website", .working, 12, helpers: ["Check the prices"],
+    peek: ChatPeek(asked: "Write a one-page launch plan", steps: ["Reading old-plan.md", "Searching the web", "I have the dates. Now I'll write the first draft."]))
 let states: [(String, PanelState, Bool?)] = [
     ("empty", PanelState(), nil),
     ("resting", PanelState(agents: Array(resting.prefix(3)), now: now), nil),
     ("working", PanelState(agents: [working, terminal] + resting, now: now), nil),
     ("needs-you", PanelState(agents: [waiting, working, terminal] + resting, now: now), nil),
+    ("detailed", PanelState(agents: [detailedWaiting, detailedWorking] + resting, now: now), nil),
     ("everything", PanelState(agents: [long, waiting, working, terminal, unknown, command] + resting, now: now), nil),
     ("resting-open", PanelState(agents: [command, unknown] + Array(resting.prefix(3)), now: now), true),
     ("problem", PanelState(problem: true), nil),
@@ -119,6 +124,12 @@ for (name, state, showsResting) in states {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         try png(view, scale: 2, dark: dark, to: folder.appendingPathComponent("\(name)-\(dark ? "dark" : "light").png"))
     }
+}
+for dark in [false, true] {
+    let settings = SettingsView(detailed: .constant(true), showsWindowAtStart: .constant(true), opensAtLogin: false)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    try png(settings, scale: 2, dark: dark, to: folder.appendingPathComponent("settings-\(dark ? "dark" : "light").png"))
 }
 try png(BannerView(), scale: 2, to: folder.appendingPathComponent("banner.png"))
 try png(GlyphSheet(), scale: 6, to: folder.appendingPathComponent("menu-bar.png"))

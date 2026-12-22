@@ -1,7 +1,7 @@
 import AppKit
 
 /// The bee in the menu bar. The shape tells the state, because macOS picks the colour:
-/// wings folded when nobody works, wings up when someone does, an exclamation mark when Kito is needed.
+/// wings folded when nobody works, wings up when someone does, an exclamation mark when you are needed.
 enum MenuBarGlyph {
     enum Look: CaseIterable { case resting, working, needsYou, confused }
 

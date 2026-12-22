@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The bee: napping when nobody works, buzzing when someone does, worried when Kito is needed.
+/// The bee: napping when nobody works, buzzing when someone does, worried when you are needed.
 struct BeeView: View {
     var mood: PanelState.Mood
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

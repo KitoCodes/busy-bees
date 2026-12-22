@@ -3,6 +3,9 @@ import Foundation
 /// Reads who is running from the small files Claude Code keeps in `~/.claude`. Never writes there.
 struct AgentReader {
     var claudeFolder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude")
+    /// Also look inside the chats of busy agents.
+    var detailed = false
+    private var peeks = ChatPeekReader()
     private var turns: [Int32: Date] = [:] // when each running turn began
     private var chatFolders: [String: URL] = [:]
     private var records: [Int32: (changed: Date, record: SessionRecord)] = [:]
@@ -43,6 +46,7 @@ struct AgentReader {
         let alive = Set(agents.map(\.id))
         turns = turns.filter { alive.contains($0.key) }
         records = records.filter { alive.contains($0.key) }
+        peeks.forget(except: detailed ? Set(chatFolders.values.map(Self.chatFile)) : [])
         return Agent.sorted(agents)
     }
 
@@ -54,7 +58,10 @@ struct AgentReader {
 
         let turnStart = turnStart(for: agent)
         if agent.state == .working { agent.since = turnStart ?? agent.since }
-        if let turnStart { agent.helpers = helpers(of: record.sessionId, since: turnStart) }
+        if let turnStart {
+            agent.helpers = helpers(of: record.sessionId, since: turnStart)
+            if detailed, let folder = chatFolder(for: record.sessionId) { agent.peek = peeks.read(Self.chatFile(folder)) }
+        }
         return agent
     }
 
@@ -92,6 +99,8 @@ struct AgentReader {
     }
 
     private struct HelperRecord: Decodable { var description: String?; var agentType: String?; var finished: Bool? }
+
+    private static func chatFile(_ folder: URL) -> URL { folder.appendingPathExtension("jsonl") }
 
     /// Claude files each chat under a name made from its project. Long names get shortened in
     /// ways we can't predict, so look for the chat's id instead.
