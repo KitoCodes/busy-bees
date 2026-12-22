@@ -83,13 +83,13 @@ private extension PanelState.Row {
             status = time.map { "\(need), \($0)" } ?? need
         case .working: (look, status) = (.working, time.map { "Working for \($0)" } ?? (isNew ? "Just started" : "Working"))
         case .background: (look, status) = (.background, "Left a command running")
-        case .unknown: (look, status) = (.unknown, "I can't tell what it's doing")
+        case .unknown: (look, status) = (.unknown, "I can't tell")
         case .idle: (look, status) = (.idle, time.map { "Resting for \($0)" } ?? (isNew ? "Just finished" : "Resting"))
         }
         switch agent.home {
         case .app: (place, openHint) = ("Claude app", "Open this chat in the Claude app")
         case .terminal: (place, openHint) = ("Terminal", "Bring its terminal to the front")
-        case .other: (place, openHint) = ("Another app", "Bring the app that runs it to the front")
+        case .other: (place, openHint) = ("Other", "Bring the app that runs it to the front")
         }
     }
 }

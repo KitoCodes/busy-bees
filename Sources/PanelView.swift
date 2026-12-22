@@ -110,10 +110,20 @@ private struct AgentRow: View {
                     Text(row.title)
                         .font(.body.weight(.medium))
                         .lineLimit(1)
-                    Text(row.status)
-                        .font(.callout)
-                        .foregroundStyle(row.look == .waiting ? AnyShapeStyle(Self.alert) : AnyShapeStyle(.secondary))
-                        .lineLimit(1)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(row.status)
+                            .font(.callout)
+                            .foregroundStyle(row.look == .waiting ? AnyShapeStyle(Self.alert) : AnyShapeStyle(.secondary))
+                            .layoutPriority(1)
+                        Spacer(minLength: 0)
+                        HStack(spacing: 3) {
+                            Text(row.folder).truncationMode(.middle)
+                            Text("· \(row.place)").layoutPriority(1)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                    .lineLimit(1)
                     ForEach(Array(row.helpers.enumerated()), id: \.offset) { _, helper in
                         Label(helper, systemImage: "arrow.turn.down.right")
                             .font(.callout)
@@ -121,15 +131,6 @@ private struct AgentRow: View {
                             .lineLimit(1)
                     }
                 }
-                Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 3) {
-                    Text(row.folder).lineLimit(1).truncationMode(.middle)
-                    Text(row.place)
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: 96, alignment: .trailing)
-                .padding(.top, 2)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)

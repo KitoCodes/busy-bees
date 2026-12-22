@@ -40,6 +40,13 @@ final class Hive: ObservableObject {
         let app = ProcessTable.current().ancestors(of: id).lazy
             .compactMap { NSRunningApplication(processIdentifier: $0) }
             .first { $0.activationPolicy == .regular }
-        if app?.activate() != true { NSSound.beep() }
+        guard let place = app?.bundleURL else {
+            NSSound.beep()
+            return
+        }
+        // Not `app.activate()`: macOS ignores that when Busy Bees isn't the front app itself.
+        let options = NSWorkspace.OpenConfiguration()
+        options.activates = true
+        NSWorkspace.shared.openApplication(at: place, configuration: options)
     }
 }

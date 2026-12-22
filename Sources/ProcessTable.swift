@@ -8,13 +8,14 @@ struct ProcessTable {
     var arguments: (Int32) -> Data? = ProcessTable.readArguments
 
     static func current() -> ProcessTable {
-        var query = [CTL_KERN, KERN_PROC, KERN_PROC_UID, Int32(getuid())]
+        // Everyone's, not only Kito's: Terminal starts its tabs through `login`, which runs as root.
+        var query = [CTL_KERN, KERN_PROC, KERN_PROC_ALL]
         var size = 0
-        guard sysctl(&query, 4, nil, &size, nil, 0) == 0 else { return ProcessTable(entries: [:]) }
+        guard sysctl(&query, 3, nil, &size, nil, 0) == 0 else { return ProcessTable(entries: [:]) }
         // Room for processes that start between the two calls.
         var list = [kinfo_proc](repeating: kinfo_proc(), count: size / MemoryLayout<kinfo_proc>.stride + 32)
         size = list.count * MemoryLayout<kinfo_proc>.stride
-        guard sysctl(&query, 4, &list, &size, nil, 0) == 0 else { return ProcessTable(entries: [:]) }
+        guard sysctl(&query, 3, &list, &size, nil, 0) == 0 else { return ProcessTable(entries: [:]) }
         var entries: [Int32: Entry] = [:]
         for process in list.prefix(size / MemoryLayout<kinfo_proc>.stride) {
             let start = process.kp_proc.p_starttime
@@ -27,12 +28,12 @@ struct ProcessTable {
         return ProcessTable(entries: entries)
     }
 
-    /// Agents with a command still running. Claude starts its commands in a shell that first
+    /// Which of these agents have a command still running. Claude starts its commands in a shell that first
     /// loads a "shell snapshot", which tells them apart from its other child processes.
     /// The command itself is never kept or shown.
-    func agentsWithRunningCommand() -> Set<Int32> {
+    func agentsWithRunningCommand(among agents: Set<Int32>) -> Set<Int32> {
         var found: Set<Int32> = []
-        for (pid, entry) in entries where ["zsh", "bash", "sh"].contains(entry.name) && !found.contains(entry.parent) {
+        for (pid, entry) in entries where agents.contains(entry.parent) && !found.contains(entry.parent) && ["zsh", "bash", "sh"].contains(entry.name) {
             if arguments(pid)?.range(of: Data("/shell-snapshots/".utf8)) != nil { found.insert(entry.parent) }
         }
         return found

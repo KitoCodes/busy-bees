@@ -4,7 +4,8 @@ import Foundation
 struct AgentReader {
     var claudeFolder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude")
     private var turns: [Int32: Date] = [:] // when each running turn began
-    private var helperFolders: [String: URL] = [:]
+    private var chatFolders: [String: URL] = [:]
+    private var records: [Int32: (changed: Date, record: SessionRecord)] = [:]
 
     init(claudeFolder: URL? = nil) {
         if let claudeFolder { self.claudeFolder = claudeFolder }
@@ -20,23 +21,28 @@ struct AgentReader {
             return []
         }
 
-        let withCommand = processes.agentsWithRunningCommand()
+        var found: [SessionRecord] = []
         var agents: [Agent] = []
         for file in files where file.pathExtension == "json" {
             // The file is named after the process, so dead agents can be skipped without opening it.
             guard let pid = Int32(file.deletingPathExtension().lastPathComponent),
                   let process = processes.entries[pid] else { continue }
-            guard let record = Self.record(at: file), record.pid == pid else {
+            guard let record = record(at: file, for: pid), record.pid == pid else {
                 if FileManager.default.fileExists(atPath: file.path) {
                     agents.append(Agent(id: pid, title: "Untitled chat", folder: "Unknown folder", state: .unknown, home: .other))
                 }
                 continue
             }
             guard record.belongs(toProcessStartedAt: process.start) else { continue }
-            agents.append(agent(from: record, hasCommand: withCommand.contains(pid)))
+            found.append(record)
         }
+        // Only a resting agent's leftover command says anything new, so only look at those.
+        let withCommand = processes.agentsWithRunningCommand(among: Set(found.filter { $0.state == .idle }.map(\.pid)))
+        for record in found { agents.append(agent(from: record, hasCommand: withCommand.contains(record.pid))) }
+
         let alive = Set(agents.map(\.id))
         turns = turns.filter { alive.contains($0.key) }
+        records = records.filter { alive.contains($0.key) }
         return Agent.sorted(agents)
     }
 
@@ -68,7 +74,7 @@ struct AgentReader {
     /// Subagents started in this turn that haven't finished. Claude marks finished ones, but not
     /// ones that were stopped, so anything from an earlier turn is left out.
     private mutating func helpers(of session: String, since turnStart: Date) -> [String] {
-        guard let folder = helperFolder(for: session),
+        guard let folder = chatFolder(for: session)?.appendingPathComponent("subagents"),
               let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])
         else { return [] }
         return files
@@ -87,31 +93,37 @@ struct AgentReader {
 
     private struct HelperRecord: Decodable { var description: String?; var agentType: String?; var finished: Bool? }
 
-    /// Claude files each chat under a name made from its folder. Long names get shortened in
+    /// Claude files each chat under a name made from its project. Long names get shortened in
     /// ways we can't predict, so look for the chat's id instead.
-    private mutating func helperFolder(for session: String) -> URL? {
-        if let known = helperFolders[session] { return known }
+    private mutating func chatFolder(for session: String) -> URL? {
+        if let known = chatFolders[session] { return known }
         guard UUID(uuidString: session) != nil else { return nil } // it becomes part of a path
-        let projects = claudeFolder.appendingPathComponent("projects")
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: projects.path)) ?? []
-        for name in names {
-            let folder = projects.appendingPathComponent("\(name)/\(session)/subagents")
-            if FileManager.default.fileExists(atPath: folder.path) {
-                helperFolders[session] = folder
-                return folder
+        let projects = claudeFolder.appendingPathComponent("projects").path
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: projects)) ?? [] {
+            let chat = "\(projects)/\(name)/\(session)"
+            // The chat's own file appears first. Its folder only comes with the first helper.
+            if FileManager.default.fileExists(atPath: chat + ".jsonl") || FileManager.default.fileExists(atPath: chat) {
+                chatFolders[session] = URL(fileURLWithPath: chat)
+                return chatFolders[session]
             }
         }
         return nil
     }
 
-    /// Tries twice, because Claude may be in the middle of writing the file.
-    private static func record(at file: URL) -> SessionRecord? {
+    /// Most files don't change between two looks, so only read the ones that did.
+    private mutating func record(at file: URL, for pid: Int32) -> SessionRecord? {
+        // Asked fresh every time: URL remembers old answers.
+        let changed = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+        if let changed, let known = records[pid], known.changed == changed { return known.record }
+        // Tries twice, because Claude may be in the middle of writing the file.
         for attempt in 0..<2 {
             if attempt > 0 { usleep(20_000) }
             if let data = try? Data(contentsOf: file), let record = try? JSONDecoder().decode(SessionRecord.self, from: data) {
+                if let changed { records[pid] = (changed, record) }
                 return record
             }
         }
+        records[pid] = nil
         return nil
     }
 }

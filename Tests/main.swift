@@ -55,6 +55,10 @@ check("a hook's shell is not a running command", agent(19).state == .idle)
 check("chat link", agent(12).chatLink?.absoluteString == "claude://claude.ai/epitaxy/\(chat)")
 check("terminal has no link", agent(11).home == .terminal && agent(11).chatLink == nil)
 
+check("same answer when nothing changed", try reader.read(processes: everyone) == agents)
+try write(13, ["status": "busy", "statusUpdatedAt": ms(0)])
+check("notices a changed file", try reader.read(processes: everyone).first { $0.id == 13 }?.state == .working)
+
 // Broken files
 try Data("{\"pid\": 20, \"sess".utf8).write(to: sessions.appendingPathComponent("20.json"))
 try Data().write(to: sessions.appendingPathComponent("21.json"))
@@ -147,6 +151,10 @@ check("lengths of time", spans.allSatisfy { Elapsed.words(from: now.addingTimeIn
 // The real process list
 let table = ProcessTable.current()
 check("sees itself", table.entries[getpid()]?.name == "tests" && table.ancestors(of: getpid()).first == getppid())
+check("sees the system's processes too", table.entries[1] != nil)
+let tab = ProcessTable(entries: [9: .init(parent: 8, start: now, name: "claude"), 8: .init(parent: 7, start: now, name: "zsh"),
+                                 7: .init(parent: 6, start: now, name: "login"), 6: .init(parent: 1, start: now, name: "Terminal")])
+check("finds the terminal behind an agent", tab.ancestors(of: 9) == [8, 7, 6])
 
 print(failures == 0 ? "All good." : "\(failures) failed.")
 exit(failures == 0 ? 0 : 1)
