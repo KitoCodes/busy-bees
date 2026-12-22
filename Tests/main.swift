@@ -1,0 +1,152 @@
+import Foundation
+
+var failures = 0
+@MainActor func check(_ name: String, _ passed: Bool) {
+    print(passed ? "ok    \(name)" : "FAIL  \(name)")
+    if !passed { failures += 1 }
+}
+
+// A pretend ~/.claude
+let files = FileManager.default
+let root = files.temporaryDirectory.appendingPathComponent("busy-bees-\(getpid())")
+let sessions = root.appendingPathComponent("sessions")
+let now = Date(timeIntervalSince1970: 1_797_929_000)
+let chat = "local_19a19f3a-d540-4f93-b252-d3b04e477fe9"
+
+@MainActor func write(_ pid: Int32, _ fields: [String: Any]) throws {
+    var all: [String: Any] = ["pid": Int(pid), "sessionId": UUID().uuidString, "cwd": "/Users/k/Desktop/OS/Diakh", "name": "Chat \(pid)"]
+    all.merge(fields) { $1 }
+    try JSONSerialization.data(withJSONObject: all).write(to: sessions.appendingPathComponent("\(pid).json"))
+}
+func ms(_ secondsAgo: Double) -> Double { (now.timeIntervalSince1970 - secondsAgo) * 1000 }
+func processes(_ pids: [Int32], shells: [Int32: Int32] = [:]) -> ProcessTable {
+    var entries = Dictionary(uniqueKeysWithValues: pids.map { ($0, ProcessTable.Entry(parent: 1, start: now, name: "claude")) })
+    for (shell, parent) in shells { entries[shell] = .init(parent: parent, start: now, name: "zsh") }
+    return ProcessTable(entries: entries) { shell in
+        Data((shell % 2 == 0 ? "zsh\0-c\0source /x/shell-snapshots/s.sh" : "zsh\0hook.sh").utf8)
+    }
+}
+
+// Missing files
+var reader = AgentReader(claudeFolder: root)
+check("no Claude folder means nobody is running", try reader.read(processes: processes([1])).isEmpty)
+try files.createDirectory(at: sessions, withIntermediateDirectories: true)
+check("empty folder means nobody is running", try reader.read(processes: processes([1])).isEmpty)
+
+// States and order
+try write(10, ["status": "idle", "statusUpdatedAt": ms(9000)])
+try write(11, ["status": "busy", "statusUpdatedAt": ms(60), "entrypoint": "cli"])
+try write(12, ["status": "waiting", "waitingFor": "permission prompt", "statusUpdatedAt": ms(30), "hostSessionId": chat])
+try write(13, ["status": "idle", "statusUpdatedAt": ms(100)])
+try write(14, ["status": "busy", "statusUpdatedAt": ms(600)])
+try write(15, ["status": "shell", "statusUpdatedAt": ms(5)])
+try write(16, ["status": "something new"])
+try write(17, ["status": "idle", "statusUpdatedAt": ms(1)])
+try write(18, ["status": "busy"])
+try write(19, ["status": "idle", "statusUpdatedAt": ms(50)])
+let everyone = processes([10, 11, 12, 13, 14, 15, 16, 17, 19], shells: [100: 17, 101: 19])
+var agents = try reader.read(processes: everyone)
+check("waiting, working, unknown, command, resting", agents.map(\.id) == [12, 14, 11, 16, 15, 17, 19, 13, 10])
+check("a dead agent is not listed", !agents.contains { $0.id == 18 })
+@MainActor func agent(_ id: Int32) -> Agent { agents.first { $0.id == id }! }
+check("a new status word is unknown, not a guess", agent(16).state == .unknown)
+check("idle with a running command", agent(17).state == .background)
+check("a hook's shell is not a running command", agent(19).state == .idle)
+check("chat link", agent(12).chatLink?.absoluteString == "claude://claude.ai/epitaxy/\(chat)")
+check("terminal has no link", agent(11).home == .terminal && agent(11).chatLink == nil)
+
+// Broken files
+try Data("{\"pid\": 20, \"sess".utf8).write(to: sessions.appendingPathComponent("20.json"))
+try Data().write(to: sessions.appendingPathComponent("21.json"))
+try Data("[1,2]".utf8).write(to: sessions.appendingPathComponent("22.json"))
+try Data("hello".utf8).write(to: sessions.appendingPathComponent("notes.json"))
+try Data("secret".utf8).write(to: sessions.appendingPathComponent("20.abc.key"))
+try write(23, ["pid": 99, "status": "busy"])
+agents = try reader.read(processes: processes([11, 20, 21, 22, 23]))
+check("broken files don't hide good ones", agent(11).state == .working && agents.count == 5)
+check("broken files show as unknown", [20, 21, 22, 23].allSatisfy { agent($0).state == .unknown })
+agents = try reader.read(processes: processes([11]))
+check("broken files of dead agents are ignored", agents.map(\.id) == [11])
+
+// Reused process numbers
+try write(30, ["status": "busy", "procStart": "Tue Dec 22 07:04:25 2026"])
+let real = Date(timeIntervalSince1970: 1_797_923_065)
+check("same process", try reader.read(processes: ProcessTable(entries: [30: .init(parent: 1, start: real, name: "claude")])).count == 1)
+check("someone else's process", try reader.read(processes: processes([30])).isEmpty)
+
+// Links are only built from ids that look right
+try write(31, ["status": "idle", "hostSessionId": "local_../../evil?x=1"])
+check("odd chat id makes no link", try reader.read(processes: processes([31])).first?.chatLink == nil)
+
+// How long, and helpers
+let session = UUID().uuidString
+let helperFolder = root.appendingPathComponent("projects/some-project/\(session)/subagents")
+@MainActor func helper(_ name: String, _ json: String, age: Double) throws {
+    let file = helperFolder.appendingPathComponent("agent-\(name).meta.json")
+    try Data(json.utf8).write(to: file)
+    try files.setAttributes([.creationDate: now.addingTimeInterval(-age)], ofItemAtPath: file.path)
+}
+try write(40, ["sessionId": session, "status": "busy", "statusUpdatedAt": ms(300)])
+check("no helper folder", try reader.read(processes: processes([40])).first?.helpers == [])
+try files.createDirectory(at: helperFolder, withIntermediateDirectories: true)
+try helper("a", #"{"description":"Read the code"}"#, age: 200)
+try helper("b", #"{"description":"Done already","finished":true}"#, age: 250)
+try helper("c", #"{"description":"Stopped yesterday"}"#, age: 80_000)
+try helper("d", #"{"agentType":"Explore"}"#, age: 100)
+try helper("e", "{broken", age: 90)
+check("only this turn's running helpers", try reader.read(processes: processes([40])).first?.helpers == ["Read the code", "Explore"])
+try write(40, ["sessionId": session, "status": "waiting", "statusUpdatedAt": ms(50)])
+check("waiting time starts at the question", try reader.read(processes: processes([40])).first?.since == now.addingTimeInterval(-50))
+try write(40, ["sessionId": session, "status": "busy", "statusUpdatedAt": ms(20)])
+let resumed = try reader.read(processes: processes([40])).first
+check("answering a question keeps the working time", resumed?.since == now.addingTimeInterval(-300) && resumed?.helpers.count == 2)
+try write(40, ["sessionId": session, "status": "idle", "statusUpdatedAt": ms(10)])
+check("resting agents show no helpers", try reader.read(processes: processes([40])).first?.helpers == [])
+try write(40, ["sessionId": session, "status": "busy", "statusUpdatedAt": ms(5)])
+let fresh = try reader.read(processes: processes([40])).first
+check("a new turn starts from zero", fresh?.since == now.addingTimeInterval(-5) && fresh?.helpers == [])
+
+// A folder that can't be opened is a problem, not "nobody"
+try files.setAttributes([.posixPermissions: 0], ofItemAtPath: sessions.path)
+var refused = false
+do { _ = try reader.read(processes: processes([40])) } catch { refused = true }
+check("unreadable folder is reported", refused)
+try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: sessions.path)
+try files.removeItem(at: root)
+
+// Folder names
+check("plain folder", FolderName.short(for: "/Users/k/Desktop/OS/Diakh", home: "/Users/k") == "Diakh")
+check("home folder", FolderName.short(for: "/Users/k", home: "/Users/k") == "Home folder")
+check("worktree shows its project", FolderName.short(for: "/Users/k/OS/cafe/.claude/worktrees/odd-name-1", home: "/Users/k") == "cafe")
+check("the app's own folders", FolderName.short(for: "/Users/k/Library/Application Support/Claude/scratch-workspaces/a/b") == "No folder")
+check("no folder", FolderName.short(for: nil) == "No folder" && FolderName.short(for: "") == "No folder")
+
+// Words
+@MainActor func made(_ state: Agent.State, ago: Double? = 300, id: Int32 = 1) -> Agent {
+    Agent(id: id, title: "T", folder: "F", state: state, since: ago.map { now.addingTimeInterval(-$0) }, home: .terminal)
+}
+@MainActor func panel(_ states: Agent.State...) -> PanelState {
+    PanelState(agents: states.enumerated().map { made($1, id: Int32($0)) }, now: now)
+}
+check("nobody", PanelState().headline == "No agents are running" && PanelState().mood == .empty)
+check("one working", panel(.working, .idle).headline == "1 agent is working")
+check("two working", panel(.working, .working).headline == "2 agents are working")
+check("waiting comes first", panel(.waiting(reason: nil), .working).headline == "1 agent needs you" && panel(.waiting(reason: nil), .working).mood == .needsYou)
+check("only resting", panel(.idle, .idle).mood == .resting && panel(.idle, .idle).resting.count == 2)
+check("a leftover command doesn't count as working", panel(.background).workingCount == 0 && panel(.background).active.count == 1)
+check("can't look is not the same as nobody", PanelState(problem: true).headline == "I can't see your agents")
+check("working time", panel(.working).active[0].status == "Working for 5 min")
+check("permission", panel(.waiting(reason: "permission prompt")).active[0].status == "Needs your OK, 5 min")
+check("less than a minute", PanelState(agents: [made(.working, ago: 5)], now: now).active[0].status == "Just started"
+      && PanelState(agents: [made(.idle, ago: 5)], now: now).resting[0].status == "Just finished")
+check("unknown time is left out", PanelState(agents: [made(.working, ago: nil)], now: now).active[0].status == "Working")
+let spans: [(Double, String?)] = [(-5, nil), (59, nil), (60, "1 min"), (3599, "59 min"),
+                                 (3600, "1 hour"), (7200, "2 hours"), (172_799, "47 hours"), (172_800, "2 days")]
+check("lengths of time", spans.allSatisfy { Elapsed.words(from: now.addingTimeInterval(-$0.0), to: now) == $0.1 })
+
+// The real process list
+let table = ProcessTable.current()
+check("sees itself", table.entries[getpid()]?.name == "tests" && table.ancestors(of: getpid()).first == getppid())
+
+print(failures == 0 ? "All good." : "\(failures) failed.")
+exit(failures == 0 ? 0 : 1)
