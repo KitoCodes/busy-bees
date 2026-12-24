@@ -49,7 +49,9 @@ It works on macOS 14 or later, on Apple silicon and Intel Macs.
 2. Drag the bee onto the **Applications** folder.
 3. Open **Busy Bees** from Applications.
 
-**The first time you open it,** your Mac stops Busy Bees, and that is expected.
+#### The first time you open it
+
+Your Mac stops Busy Bees, and that is expected.
 
 **[Let Claude install it for you](TUTORIAL.md#let-claude-do-it)**, or [see what to press, with pictures](TUTORIAL.md#2-open-it-the-first-time). [The full tutorial](TUTORIAL.md) also covers everyday use, problems, newer versions and building it yourself.
 
