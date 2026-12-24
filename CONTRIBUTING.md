@@ -57,7 +57,7 @@ After changing where the icons sit in the download's window, in `Tools/disk-imag
 
 ### Signing, if you have a paid Apple Developer account
 
-Without it everything works, but people have to press **Open Anyway** once. With it, macOS opens the app without stopping. Add these secrets to the repository, and the release workflow signs and notarizes by itself. Then also take the note about the first time out of `Tools/DiskImage.swift` and the README, because the message is gone:
+Without it everything works, but people have to press **Open Anyway** once. With it, macOS opens the app without stopping. Add these secrets to the repository, and the release workflow signs and notarizes by itself. Then also take the note about the first time out of `Tools/DiskImage.swift`, the README and the tutorial, because the message is gone:
 
 | Secret | What it is |
 | --- | --- |
