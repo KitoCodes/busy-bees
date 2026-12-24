@@ -128,10 +128,10 @@ try {
     $root = [System.Windows.Automation.AutomationElement]::RootElement
     $taskbar = $root.FindFirst('Children', (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ClassNameProperty), 'Shell_TrayWnd'))
     if ($taskbar) {
-        $small = Get-Like $taskbar 'Busy Bees:*'
+        $small = Get-Like $taskbar 'Busy Bees*agents are working*'
         if (-not $small) {
             $arrow = Get-Like $taskbar '*idden icons*'
-            if ($arrow) { Click $arrow; Start-Sleep 1; Shot 'hidden-icons'; $small = Get-Like $root 'Busy Bees:*' }
+            if ($arrow) { Click $arrow; Start-Sleep 1; Shot 'hidden-icons'; $small = Get-Like $root 'Busy Bees*agents are working*' }
         }
         if ($small) {
             Write-Host "ok    the small bee says: $($small.Current.Name)"

@@ -12,13 +12,14 @@ sealed class ProcessTable(Dictionary<int, ProcessTable.Entry> entries, Func<int,
     public sealed record Entry(int Parent, string Name);
 
     private static readonly HashSet<string> Shells = new() { "bash", "sh", "zsh", "pwsh", "powershell", "cmd" };
+    private static readonly string[] Marks = { "shell-snapshots", "CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT" };
 
     public Dictionary<int, Entry> Entries { get; } = entries;
     public DateTime? Start(int pid) => start(pid);
 
     /// <summary>
-    /// Which of these agents have a command still running. Claude starts its commands in a shell that first
-    /// loads a "shell snapshot", which tells them apart from its other child processes.
+    /// Which of these agents have a command still running. Claude's own shells load a "shell snapshot" (Bash)
+    /// or a launcher script (PowerShell), which tells them apart from its other child processes.
     /// The command itself is never kept or shown.
     /// </summary>
     public HashSet<int> AgentsWithRunningCommand(HashSet<int> agents)
@@ -26,9 +27,12 @@ sealed class ProcessTable(Dictionary<int, ProcessTable.Entry> entries, Func<int,
         var found = new HashSet<int>();
         foreach (var process in Entries)
         {
-            var parent = process.Value.Parent;
-            if (!agents.Contains(parent) || found.Contains(parent) || !Shells.Contains(process.Value.Name) || !IsRealParent(parent, process.Key)) continue;
-            if (commandLine(process.Key) is string line && line.IndexOf("shell-snapshots", StringComparison.OrdinalIgnoreCase) >= 0) found.Add(parent);
+            if (!Shells.Contains(process.Value.Name)) continue;
+            // PowerShell is started through one more process, so the agent isn't always the direct parent.
+            var agent = Ancestors(process.Key).Find(agents.Contains);
+            if (agent == 0 || found.Contains(agent) || commandLine(process.Key) is not string line) continue;
+            foreach (var mark in Marks)
+                if (line.IndexOf(mark, StringComparison.OrdinalIgnoreCase) >= 0) found.Add(agent);
         }
         return found;
     }
