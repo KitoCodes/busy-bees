@@ -39,7 +39,8 @@ function Named([string] $name) { New-Object System.Windows.Automation.PropertyCo
 function Get-Window([string] $title) { [System.Windows.Automation.AutomationElement]::RootElement.FindFirst('Children', (Named $title)) }
 function Get-Part($window, [string] $name) { if ($window) { $window.FindFirst('Descendants', (Named $name)) } }
 function Get-Like($window, [string] $pattern) { if ($window) { $window.FindAll('Descendants', $anything) | Where-Object { $_.Current.Name -like $pattern } | Select-Object -First 1 } }
-function Get-Switch($window, [string] $name) { $window.FindAll('Descendants', (Named $name)) | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::CheckBox } }
+# The words beside a control have the same name as the control itself.
+function Get-Control($window, [string] $name, [string] $type) { $window.FindAll('Descendants', (Named $name)) | Where-Object { $_.Current.ControlType.ProgrammaticName -eq "ControlType.$type" } | Select-Object -First 1 }
 function Click($part) {
     if (-not $part) { throw 'FAIL  nothing there to click' }
     $box = $part.Current.BoundingRectangle
@@ -79,7 +80,7 @@ try {
     [void](Wait-For 'a waiting chat' { Get-Part $window 'Fix the booking page. Needs your OK, 2 min. Folder: bakery-site. Claude app' })
     [void](Wait-For 'a working chat' { Get-Like $window 'Write the launch plan. Working for 2 min. Folder: Website. Other' })
     [void](Wait-For 'a terminal agent' { Get-Like $window 'Clean up photos. Working for 2 min. Folder: Home folder. Terminal' })
-    [void](Wait-For 'resting chats are folded' { Get-Part $window '1 resting agents, hidden' })
+    [void](Wait-For 'resting chats are folded' { Get-Part $window '1 resting agent, hidden' })
     Shot 'list'
 
     # Opening agents
@@ -105,9 +106,9 @@ try {
     # Settings
     Click (Get-Part $window 'Settings')
     $options = Wait-For 'settings open' { Get-Window 'Busy Bees Settings' }
-    Click (Get-Switch $options 'Detailed mode')
+    Click (Get-Control $options 'Detailed mode' 'CheckBox')
     [void](Wait-For 'a switch is saved' { (Get-Content $settings -Raw | ConvertFrom-Json).detailed })
-    $login = Get-Switch $options 'Open when I log in'
+    $login = Get-Control $options 'Open when I log in' 'CheckBox'
     $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
     Click $login
     [void](Wait-For 'Windows will open it at login' { (Get-ItemProperty $run).'Busy Bees' -eq "`"$App`"" })
@@ -115,7 +116,7 @@ try {
     [void](Wait-For 'and not any more' { -not (Get-ItemProperty $run).'Busy Bees' })
     Click (Get-Part $options 'Mint theme')
     [void](Wait-For 'a theme is saved' { (Get-Content $settings -Raw | ConvertFrom-Json).theme -eq 'Mint' })
-    Click (Get-Part $options 'Appearance')
+    Click (Get-Control $options 'Appearance' 'ComboBox')
     Start-Sleep 1; Shot 'choice'
     [System.Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN}{ENTER}')
     [void](Wait-For 'dark is saved' { (Get-Content $settings -Raw | ConvertFrom-Json).appearance -eq 'Dark' })

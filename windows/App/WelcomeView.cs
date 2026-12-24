@@ -113,7 +113,7 @@ sealed class WelcomeView : Border
         picture.HorizontalAlignment = HorizontalAlignment.Center;
         picture.VerticalAlignment = VerticalAlignment.Center;
         var row = new Grid();
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(66) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(74) });
         row.ColumnDefinitions.Add(new ColumnDefinition());
         row.Children.Add(picture);
         var words = Ui.Stack(1, Ui.Text(title, 14, bold: true), Ui.Paragraph(text));
@@ -145,7 +145,7 @@ sealed class WelcomeView : Border
         var icons = Ui.Across(13, Symbols.Make(Symbols.Up, 12, 1.5, Brushes.White), marked, Symbols.Make(Symbols.Network, 15, 1.5, Brushes.White),
             Symbols.Make(Symbols.Sound, 15, 1.4, Brushes.White), clock);
         icons.HorizontalAlignment = HorizontalAlignment.Right;
-        return new Border { Child = icons, Background = TaskbarColor, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6, 12, 6) }
-            .Named("The right end of the taskbar. The bee is left of the clock.");
+        return new Border { Child = icons, Background = TaskbarColor, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6, 12, 6), BorderThickness = new Thickness(1) }
+            .Tint(BorderBrushProperty, "ControlLine").Named("The right end of the taskbar. The bee is left of the clock.");
     }
 }

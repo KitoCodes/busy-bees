@@ -108,7 +108,7 @@ sealed class PanelView : Border
         {
             restingText.Text = $"{state.Resting.Count} resting";
             restingArrow.Angle = RestingIsOpen ? 90 : 0;
-            restingHeader.Named($"{state.Resting.Count} resting agents, {(RestingIsOpen ? "shown" : "hidden")}");
+            restingHeader.Named($"{state.Resting.Count} resting {(state.Resting.Count == 1 ? "agent" : "agents")}, {(RestingIsOpen ? "shown" : "hidden")}");
             wanted.Add(restingHeader);
         }
         foreach (var row in resting) wanted.Add(Row(row));
