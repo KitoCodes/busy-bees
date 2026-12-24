@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -106,7 +105,6 @@ sealed class WelcomeView : Border
     {
         var heading = Ui.Paragraph(title, 24, "Text", TextAlignment.Center);
         heading.FontWeight = FontWeights.Bold;
-        AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
         return Ui.Stack(5, heading, Ui.Paragraph(text, 16, align: TextAlignment.Center));
     }
 
