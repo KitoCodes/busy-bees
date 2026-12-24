@@ -18,6 +18,10 @@ You don't need Terminal. Let Claude install it for you, or go through steps 1 to
 - [Remove it](#remove-it)
 - [On Windows](#on-windows)
 
+<p align="center">
+  <img src="docs/tutorial.webp" width="720" alt="A 30-second animation of installing Busy Bees on a Mac. The steps below say the same in words.">
+</p>
+
 ## Let Claude do it
 
 Two ways to install: let Claude do it, or follow the steps below yourself. Both end the same.
