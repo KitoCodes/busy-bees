@@ -8,6 +8,6 @@ labels: bug
 
 **What did you expect to see?**
 
-**macOS version, and the output of `claude --version`:**
+**macOS or Windows version, and the output of `claude --version`:**
 
 Pictures of the panel can show your chat titles. Hide anything private first.

@@ -1,6 +1,8 @@
 # How to use Busy Bees
 
-Busy Bees is a little bee in your Mac's menu bar. It shows which Claude agents are working, and which one needs you. An agent is one Claude chat that can do work for you.
+Busy Bees is a little bee in your Mac's menu bar, or near the clock on Windows. It shows which Claude agents are working, and which one needs you. An agent is one Claude chat that can do work for you.
+
+**Do you have a Windows PC? Go to [On Windows](#on-windows).** The steps below are for a Mac.
 
 You don't need Terminal. Go through steps 1 to 3 once, and you're ready.
 
@@ -13,6 +15,7 @@ You don't need Terminal. Go through steps 1 to 3 once, and you're ready.
 - [Get a newer version](#get-a-newer-version)
 - [Build it yourself](#build-it-yourself)
 - [Remove it](#remove-it)
+- [On Windows](#on-windows)
 
 ## What you need
 
@@ -228,3 +231,92 @@ Open **Busy Bees** from there. Your Mac doesn't stop an app you built yourself.
 ## Remove it
 
 The steps are in the README, under [Remove it](README.md#remove-it).
+
+## On Windows
+
+> [!NOTE]
+> The Windows version is new. It was tested on GitHub's Windows machines, not yet on people's own PCs.
+
+You need Windows 10 (version 1903 or later) or Windows 11, and Claude Code on this PC. That is the **Code** tab in the Claude app, or `claude` in a terminal.
+
+### Download it on Windows
+
+1. Press **[Download Busy Bees for Windows](https://github.com/KitoCodes/busy-bees/releases/latest/download/Busy-Bees.exe)**. If your browser says the file isn't often downloaded, choose to keep it.
+
+   **You should see** a file called `Busy-Bees.exe`, usually in your Downloads folder.
+
+2. Move it to a folder where it can stay, such as **Documents**. That file is the whole app, so don't delete it.
+
+### Open it the first time on Windows
+
+1. Double-click `Busy-Bees.exe`.
+
+   **You may see** a blue window that says **Windows protected your PC**.
+
+2. Press **More info**. Then press **Run anyway**.
+
+   **You should see** a window called **Welcome**, with a happy bee.
+
+3. Take the short tour. On the last page, press **Show My Agents**.
+
+   **You should see** a window called **Busy Bees**. You can close it. The bee stays near the clock.
+
+**Why does Windows say this?** Windows didn't find anything bad. It says this about apps it doesn't know yet from makers it can't name. A certificate that names the maker costs money, and this is a free hobby project. All the code is [on GitHub](https://github.com/KitoCodes/busy-bees), and GitHub builds the download from it, [in the open](https://github.com/KitoCodes/busy-bees/actions/workflows/release.yml). Only press **Run anyway** for an app you trust.
+
+If there is no **Run anyway** button, your PC may be managed by a school or company, or have Smart App Control on. Then Busy Bees can't run there. Please don't switch off your PC's protection for it.
+
+### Find the small bee
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/windows-near-the-clock-dark.png"><img src="docs/windows-near-the-clock-light.png" width="420" alt="The page of the tour that shows the small bee near the clock"></picture>
+</p>
+
+Windows often hides new icons. Click the small arrow near the clock. If the bee is there, drag it onto the taskbar, so you can always see it.
+
+### Check it works on Windows
+
+1. Ask Claude for something that takes a little while. For example:
+
+   > Write a long story about a bee who learns to fly. Don't make any files.
+
+2. While Claude is writing, click the small bee.
+
+   **You should see**, within a few seconds, a happy bee, the words "1 agent is working" and a row for your chat. The small bee has the number **1**.
+
+3. Wait until Claude is done.
+
+   **You should see** a napping bee and the words "Nobody is working".
+
+If other Claude chats are working too, they are counted as well.
+
+### Every day on Windows
+
+- **Look at the small bee.** A number is how many agents are working. More than nine shows as **9+**. A red exclamation mark means an agent needs you. There is no sound and no notification.
+- **Click the small bee** to see the list. Click somewhere else, or press Escape, to close it. The [bee's face](#the-bees-face) means the same as on a Mac.
+- **Click a row** to open that chat. For an agent in a terminal, its window comes to the front. If the terminal has several tabs, pick the tab yourself.
+- **Press the x** on a row to clear it. Your chat isn't touched.
+- **Press the gear** for settings. **Open when I log in** opens the bee every time you start your PC. It's off until you turn it on.
+- **To stop Busy Bees,** right-click the small bee and choose **Quit**.
+
+### If something goes wrong on Windows
+
+| What you see | What to do |
+| --- | --- |
+| No bee near the clock | Click the small arrow near the clock. Or open `Busy-Bees.exe` again, and its window opens. |
+| "Windows can't open this chat for me" | Windows knows no app for Claude's links. Open the Claude app and pick the chat there. |
+| "I can't find this agent's window" | Go to that agent yourself. Some agents have no window. |
+| "Another Busy Bees is already open" | You have two copies. Quit the open one, then open the one you want. You can delete the other. |
+| "Windows has it switched off" under **Open when I log in** | Open Windows **Settings**, then **Apps**, then **Startup**, and turn on Busy Bees. |
+| "No agents are running", but Claude is busy | Check that Claude runs on this PC. Chats in the cloud and Claude Code inside Linux (WSL) are not shown. |
+| "I can't tell" on a row | Open the chat in Claude to look. If every row says it, a Claude update may have changed something. |
+| "I couldn't save your settings" | Busy Bees can't write to its folder in `%APPDATA%`. Your choice works until you quit. |
+
+### Get a newer version on Windows
+
+1. Right-click the small bee and choose **Quit**. Windows can't replace the file while the app is open.
+2. [Download it again](https://github.com/KitoCodes/busy-bees/releases/latest/download/Busy-Bees.exe) and put it in place of the old file.
+3. Open it. Windows may ask once more.
+
+Your settings stay.
+
+To remove Busy Bees, follow [the steps in the README](README.md#remove-it).

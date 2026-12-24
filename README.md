@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  A little bee in your Mac's menu bar that keeps an eye on your Claude agents.
+  A little bee that keeps an eye on your Claude agents.<br>
+  It lives in your Mac's menu bar, or near the clock on Windows.
 </p>
 
 <p align="center">
@@ -36,7 +37,11 @@
 
 <p align="center">
   <a href="https://github.com/KitoCodes/busy-bees/releases/latest/download/Busy-Bees.dmg"><b>Download Busy Bees for Mac</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/KitoCodes/busy-bees/releases/latest/download/Busy-Bees.exe"><b>Download Busy Bees for Windows</b></a>
 </p>
+
+### On a Mac
 
 It works on macOS 14 or later, on Apple silicon and Intel Macs.
 
@@ -44,15 +49,30 @@ It works on macOS 14 or later, on Apple silicon and Intel Macs.
 2. Drag the bee onto the **Applications** folder.
 3. Open **Busy Bees** from Applications.
 
-### The first time you open it
-
-Your Mac stops Busy Bees the first time, and that is expected.
+**The first time you open it,** your Mac stops Busy Bees, and that is expected.
 
 **[See what to press, with pictures](TUTORIAL.md#2-open-it-the-first-time).** [The full tutorial](TUTORIAL.md) also covers everyday use, problems, newer versions and building it yourself.
 
+### On Windows
+
+It works on Windows 10 (version 1903 or later) and Windows 11. There is nothing to install.
+
+1. Put the file you downloaded, `Busy-Bees.exe`, in a folder where it can stay, such as Documents.
+2. Open it.
+3. Windows may say **Windows protected your PC**. Press **More info**, then **Run anyway**. It says this because I don't pay for a certificate that tells Windows who made the app.
+
+[The Windows tutorial](TUTORIAL.md#on-windows) goes through it step by step.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/windows-needs-you-dark.png"><img src="docs/windows-needs-you-light.png" width="300" alt="The Windows version: a worried bee, one agent that needs you and two that are working"></picture>
+</p>
+
+> [!NOTE]
+> The Windows version is new. It was tested on GitHub's Windows machines, not yet on people's own PCs. If something is wrong, [tell me](https://github.com/KitoCodes/busy-bees/issues).
+
 ## What you see
 
-In the menu bar, the number beside the bee is how many agents are working. An exclamation mark means one needs you.
+In the menu bar, or near the clock on Windows, the number by the bee is how many agents are working. An exclamation mark means one needs you.
 
 | In the list | What it means |
 | --- | --- |
@@ -68,20 +88,20 @@ Click a Claude app chat to open it. Click a terminal agent to bring the terminal
 
 ## Detailed mode
 
-Want to see what your agents are doing? Press the gear, or Command and comma, and turn on **Detailed mode**. Every agent that is working or needs you then shows what you asked and its last three steps.
+Want to see what your agents are doing? Press the gear and turn on **Detailed mode**. Every agent that is working or needs you then shows what you asked and its last three steps.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/detailed-dark.png"><img src="docs/detailed-light.png" width="380" alt="Two agents in detailed mode, each with your question and its newest steps"></picture>
 </p>
 
-It is off until you turn it on, because Busy Bees has to read the end of those chats. It shows short descriptions, never the commands themselves. Nothing is saved, and nothing leaves your Mac.
+It is off until you turn it on, because Busy Bees has to read the end of those chats. It shows short descriptions, never the commands themselves. Nothing is saved, and nothing leaves your computer.
 
 ## Settings
 
 - **Theme:** Honey, Mint, Sky, Lavender or Rose.
-- **Appearance:** light, dark, or the same as your Mac.
+- **Appearance:** light, dark, or the same as your computer.
 - **Hide resting chats after:** 1 hour, 4 hours, 1 day, or never.
-- **Show the number in the menu bar:** on or off.
+- **Show the number:** on or off.
 
 Settings can also open Busy Bees when you log in, keep its window closed at the start, and show the welcome again.
 
@@ -92,19 +112,19 @@ Settings can also open Busy Bees when you log in, keep its window closed at the 
 
 - It checks every 3 seconds.
 - A menu left open in a terminal isn't a question. After an hour, Busy Bees counts that chat as resting.
-- Chats in the cloud are not shown.
+- Chats in the cloud are not shown. On Windows, neither is Claude Code inside Linux (WSL).
 - "Finished but not read yet" is not shown. Only the Claude app knows that.
 - After Busy Bees starts, an agent that was already working may show too short a time.
 - A helper you stop by hand may stay listed until its chat finishes the turn.
 
 ## How it knows
 
-Claude Code keeps one small file per running session in `~/.claude/sessions`. Busy Bees reads the name, folder, state and time from it, and checks that the process is still alive. The official `claude agents --json` command shows the same states, but not the link to the chat or the time.
+Claude Code keeps one small file per running session in `~/.claude/sessions`, on Windows in `.claude\sessions` in your user folder. Busy Bees reads the name, folder, state and time from it, and checks that the process is still alive. The official `claude agents --json` command shows the same states, but not the link to the chat or the time.
 
 > [!IMPORTANT]
 > These files are not a documented promise, so a Claude update could change them. If that happens, agents show as "I can't tell".
 
-To compare the two lists:
+To compare the two lists on a Mac:
 
 ```bash
 ./build.sh list
@@ -126,9 +146,11 @@ claude agents --json
 
 The first runs the tests. The second redraws the banner and every screen into `build/`, with made-up names, and replaces the app icon and the download's background in `Resources/`.
 
-To build the download yourself, run `./build.sh dmg`. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to make a release.
+To build the download yourself, run `./build.sh dmg`. The Windows version is in the `windows` folder. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build that, and how to make a release.
 
 ## Remove it
+
+On a Mac:
 
 1. Turn off **Open when I log in** in Settings, and quit the app.
 2. Move **Busy Bees** from Applications to the Trash.
@@ -137,6 +159,12 @@ To build the download yourself, run `./build.sh dmg`. [CONTRIBUTING.md](CONTRIBU
 ```bash
 defaults delete ge.kito.busy-bees
 ```
+
+On Windows:
+
+1. Turn off **Open when I log in** in Settings, and quit the app.
+2. Delete `Busy-Bees.exe`.
+3. To forget its settings too, delete the folder `Busy Bees` in `%APPDATA%`. You can paste `%APPDATA%` into the address bar of a folder window.
 
 ## Help out
 

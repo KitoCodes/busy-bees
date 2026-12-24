@@ -26,7 +26,8 @@ sealed class TrayIcon : IDisposable
 
     public void Show(PanelState panel, Settings settings)
     {
-        icon.Text = panel.TrayText;
+        // Windows keeps the first text as the icon's name in its own settings.
+        icon.Text = icon.Visible ? panel.TrayText : "Busy Bees";
         var next = (panel.Mood, settings.ShowsCount ? panel.TrayNumber : "", settings.Theme, SystemLook.TaskbarIsDark, SystemInformation.SmallIconSize.Width);
         if (next.Equals(shown) && picture != IntPtr.Zero) return; // no change, no redraw
         shown = next;
@@ -35,6 +36,7 @@ sealed class TrayIcon : IDisposable
         using (var bitmap = new Bitmap(png)) picture = bitmap.GetHicon();
         icon.Icon = Icon.FromHandle(picture); // used again whenever the text changes, so it must stay
         icon.Visible = true;
+        icon.Text = panel.TrayText;
         if (old != IntPtr.Zero) DestroyIcon(old);
     }
 

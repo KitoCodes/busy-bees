@@ -21,7 +21,7 @@ async function waitFor(what, test, seconds = 60) {
 }
 
 /** Starts Claude with a server that answers each question about the chat with `answer`. */
-async function withClaude(words, answer, use) {
+async function withClaude(words, answer, use, more = {}) {
   const server = createServer((request, response) => {
     let body = '';
     request.on('data', (part) => (body += part));
@@ -32,7 +32,7 @@ async function withClaude(words, answer, use) {
     cwd, shell: true, stdio: ['pipe', 'pipe', 'inherit'],
     env: {
       ...process.env, ANTHROPIC_API_KEY: 'not-a-real-key', ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.address().port}`,
-      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1', ...more,
     },
   });
   claude.stdout.resume();
@@ -66,23 +66,27 @@ await withClaude(['-p', 'hello'], () => {}, () =>
 await waitFor('and gone when it ends', (text) => text.startsWith('No agents are running'));
 
 // The Claude app keeps a chat open between questions, like this. Here Claude leaves a command running.
-const use = (body) => body?.tools?.some((tool) => tool.name === 'Bash') ? 'Bash' : body?.tools?.find((tool) => tool.name === 'PowerShell')?.name;
-await withClaude(['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--allowedTools', 'Bash,PowerShell'], (body, response) => {
-  if (!body?.messages) { response.writeHead(404).end(); return; }
-  const last = JSON.stringify(body.messages.at(-1));
-  if (use(body) && !last.includes('tool_result')) {
-    const input = { command: 'sleep 90', description: 'Wait a moment', run_in_background: true };
-    send(response, { type: 'tool_use', id: 'toolu_1', name: use(body), input: {} }, { type: 'input_json_delta', partial_json: JSON.stringify(input) }, 'tool_use');
-  } else say(response, 'Done.');
-}, async (claude) => {
-  claude.stdin.write(JSON.stringify({ type: 'user', message: { role: 'user', content: 'Start the server' } }) + '\n');
-  try {
-    await waitFor('a command it left running', (text) => text.includes('Left a command running'), 45);
-  } finally {
-    // What the shells look like, in case Claude starts them in a new way. Nothing private is on this machine.
-    console.log(execFileSync('powershell', ['-NoProfile', '-Command',
-      "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'claude|bash|pwsh|powershell|cmd|sleep' } | ForEach-Object { '      {0} < {1} {2}: {3}' -f $_.ProcessId, $_.ParentProcessId, $_.Name, $_.CommandLine }"], { encoding: 'utf8' }));
-  }
-});
+async function leaveRunning(tool, command, more) {
+  await withClaude(['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--allowedTools', 'Bash,PowerShell'], (body, response) => {
+    if (!body?.messages) { response.writeHead(404).end(); return; }
+    const tools = (body.tools ?? []).map((one) => one.name);
+    if (tools.length && !tools.includes(tool)) console.log(`      Claude has no ${tool} here, only: ${tools}`);
+    if (tools.includes(tool) && !JSON.stringify(body.messages.at(-1)).includes('tool_result')) {
+      const input = { command, description: 'Wait a moment', run_in_background: true };
+      send(response, { type: 'tool_use', id: 'toolu_1', name: tool, input: {} }, { type: 'input_json_delta', partial_json: JSON.stringify(input) }, 'tool_use');
+    } else say(response, 'Done.');
+  }, async (claude) => {
+    claude.stdin.write(JSON.stringify({ type: 'user', message: { role: 'user', content: 'Start the server' } }) + '\n');
+    try {
+      await waitFor(`a ${tool} command it left running`, (text) => text.includes('Left a command running'), 45);
+    } finally {
+      // What the shells look like, in case Claude starts them in a new way. Nothing private is on this machine.
+      console.log(execFileSync('powershell', ['-NoProfile', '-Command',
+        "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'claude|bash|pwsh|powershell|sleep' } | ForEach-Object { '      {0} < {1} {2}: {3}' -f $_.ProcessId, $_.ParentProcessId, $_.Name, $_.CommandLine }"], { encoding: 'utf8' }));
+    }
+  }, more);
+}
+await leaveRunning('Bash', 'sleep 90');
+await leaveRunning('PowerShell', 'Start-Sleep 90', { CLAUDE_CODE_USE_POWERSHELL_TOOL: '1' });
 console.log('All good.');
 process.exit(0);
