@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Core\*.cs" LinkBase="Core" />
+    <Compile Include="..\App\LiveProcesses.cs;..\App\ChatLink.cs" LinkBase="App" />
+    <Reference Include="System.Web.Extensions" />
+  </ItemGroup>
+</Project>
