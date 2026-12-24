@@ -2,8 +2,13 @@ name: Test
 
 on:
   push:
-    branches: [main]
+    branches: [main, windows]
   pull_request:
+
+# A newer push to a branch or pull request replaces the run before it.
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -20,3 +25,35 @@ jobs:
         run: ./build.sh
       - name: Build the download
         run: ./build.sh dmg
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the tests
+        run: dotnet run --project windows/Tests -c Release
+      - name: Build the app
+        run: dotnet build windows/App -c Release
+      - name: Draw the pictures
+        run: |
+          $drawing = Start-Process windows/App/bin/Release/net48/Busy-Bees.exe '--pictures', "$PWD/build/pictures" -PassThru -Wait
+          if ($drawing.ExitCode) { exit 1 }
+      - name: Use the app like a person
+        shell: powershell
+        run: ./windows/Tests/try-app.ps1 -App "$PWD\windows\App\bin\Release\net48\Busy-Bees.exe" -Pictures "$PWD\build\pictures"
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: See real Claude Code
+        run: node windows/Tests/real-claude.mjs windows/App/bin/Release/net48/Busy-Bees.exe
+      - name: Keep the app
+        uses: actions/upload-artifact@v4
+        with:
+          name: Busy-Bees-Windows
+          path: windows/App/bin/Release/net48/Busy-Bees.exe
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-pictures
+          path: build/pictures
