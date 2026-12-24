@@ -2,8 +2,9 @@
 
 Busy Bees is a little bee in your Mac's menu bar. It shows which Claude agents are working, and which one needs you. An agent is one Claude chat that can do work for you.
 
-You don't need Terminal. Go through steps 1 to 3 once, and you're ready.
+You don't need Terminal. Let Claude install it for you, or go through steps 1 to 3 once yourself.
 
+- [Let Claude do it](#let-claude-do-it)
 - [What you need](#what-you-need)
 - [1. Download](#1-download)
 - [2. Open it the first time](#2-open-it-the-first-time)
@@ -13,6 +14,30 @@ You don't need Terminal. Go through steps 1 to 3 once, and you're ready.
 - [Get a newer version](#get-a-newer-version)
 - [Build it yourself](#build-it-yourself)
 - [Remove it](#remove-it)
+
+## Let Claude do it
+
+Two ways to install: let Claude do it, or follow the steps below yourself. Both end the same.
+
+1. Open Claude Code on the computer you want the app on. In the Claude app, that's the **Code** tab. In a terminal, type `claude`.
+2. Copy this whole message, paste it in, and send it.
+
+```text
+Install Busy Bees on this computer for me. It's a free app that shows which Claude agents are working: https://github.com/KitoCodes/busy-bees
+I'm new to this, so use short, simple words.
+
+1. Check if this is a Mac with macOS 14 or later, or a PC with Windows 10 or 11. If it's neither, stop and tell me.
+2. Read https://raw.githubusercontent.com/KitoCodes/busy-bees/main/TUTORIAL.md so you know the steps for my computer.
+3. Tell me in one or two lines what you are about to do, and wait for my OK.
+4. Download the app only from https://github.com/KitoCodes/busy-bees/releases/latest (Busy-Bees.dmg for a Mac, Busy-Bees.exe for Windows). If the file for my computer isn't there, stop and tell me.
+5. Put it where the tutorial says. If a copy is already on this computer, ask me before you replace it.
+6. Open it. If my computer stops it, don't work around that. Show me what to press, as the tutorial explains.
+7. Check that it's running. Then tell me what I should see, how to use it, and how to remove it.
+
+Don't use administrator rights, change security settings, or install anything else. If a step fails, stop and tell me what you saw.
+```
+
+Claude tells you its plan and waits for your OK. You still press **Open Anyway** and type your Mac's password yourself. Never give Claude your password.
 
 ## What you need
 
