@@ -41,6 +41,8 @@ static class ReaderTests
         Check("a hook's shell is not a running command", Get(19).State == AgentState.Idle);
         Check("chat link", Get(12).ChatLink == "claude://claude.ai/epitaxy/" + PretendClaude.Chat && Get(12).Home == Home.ClaudeApp);
         Check("terminal has no link", Get(11).Home == Home.Terminal && Get(11).ChatLink == null);
+        var powerShell = claude.Processes(new[] { 17 }, (100, 17, "cmd", "cmd.exe /d /s /c chcp"), (101, 100, "pwsh", @"pwsh.exe -Command ""$env:CLAUDE_CODE_SHELL_LAUNCHER_SCRIPT"""));
+        Check("a PowerShell command, one process further away", powerShell.AgentsWithRunningCommand(new() { 17 }).SetEquals(new[] { 17 }));
         Check("same answer when nothing changed", reader.Read(everyone).SequenceEqual(agents));
         claude.Write(13, new { status = "busy", statusUpdatedAt = claude.Ms(0) });
         Check("notices a changed file", reader.Read(everyone).First(agent => agent.Id == 13).State == AgentState.Working);

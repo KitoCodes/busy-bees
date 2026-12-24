@@ -82,7 +82,7 @@ async function leaveRunning(tool, command, more) {
     } finally {
       // What the shells look like, in case Claude starts them in a new way. Nothing private is on this machine.
       console.log(execFileSync('powershell', ['-NoProfile', '-Command',
-        "Get-CimInstance Win32_Process | Where-Object { $_.CreationDate -gt (Get-Date).AddMinutes(-2) } | ForEach-Object { '      {0} < {1} {2}: {3}' -f $_.ProcessId, $_.ParentProcessId, $_.Name, $_.CommandLine }"], { encoding: 'utf8' }));
+        "Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'claude|bash|pwsh|powershell|cmd|sleep' } | ForEach-Object { '      {0} < {1} {2}: {3}' -f $_.ProcessId, $_.ParentProcessId, $_.Name, $_.CommandLine }"], { encoding: 'utf8' }));
     }
   }, more);
 }
